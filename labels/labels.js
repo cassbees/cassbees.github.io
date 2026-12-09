@@ -22,7 +22,7 @@
   // Each style names a face and a weight for the three lines: the honey's name, the weight, and who made it.
   // A style whose name line is a script keeps the two lines under it plain, so the weight stays easy to read.
   // `favourite` is Cassie's own: its press always wears an orange ring, picked or not, so she knows which to press.
-  // It does not change which style the page opens on.
+  // It is also the style the page opens on until another has been picked on this computer.
   var PLAIN = '"Helvetica Neue", Helvetica, Arial, sans-serif';
   var STYLES = [
     { id: 'classic', name: 'Classic', needs: null, lines: [[700, PLAIN], [700, PLAIN], [500, PLAIN]] },
@@ -91,8 +91,9 @@
 
   // ── the drawing ─────────────────────────────────────────────────────────────────────────────
 
+  /** The style with this id, or null when there is none: nothing saved yet, or a style since taken away. */
   function styleById(id) {
-    return STYLES.find(function (st) { return st.id === id; }) || STYLES[0];
+    return STYLES.find(function (st) { return st.id === id; }) || null;
   }
 
   /**
@@ -596,8 +597,11 @@
 
   // One press for each style this computer has the face for, its name set in its own lettering.
   var offered = STYLES.filter(function (st) { return !st.needs || hasFace(st.needs); });
-  try { style = styleById(localStorage.getItem(SAVED_STYLE)); } catch (e) { /* private window */ }
-  if (offered.indexOf(style) < 0) style = offered[0];
+  // The page opens on the style last picked here; with none picked yet, on the favourite; failing both, on the first.
+  var remembered = null;
+  try { remembered = styleById(localStorage.getItem(SAVED_STYLE)); } catch (e) { /* private window */ }
+  var favourite = offered.find(function (st) { return st.favourite; });
+  style = offered.indexOf(remembered) >= 0 ? remembered : favourite || offered[0];
   offered.forEach(function (st) {
     var label = document.createElement('label');
     label.className = st.favourite ? 'style-pick is-favourite' : 'style-pick';
