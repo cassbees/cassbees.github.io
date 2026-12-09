@@ -31,10 +31,18 @@
   --space-md: 1.25rem;
   --space-lg: 2rem;
   --space-xl: 3rem;
-  /* Still used by the label page's buttons */
+  /* Hive (skep) buttons. The label page's buttons use --hive-band-a and --hive-border. */
   --hive-band-a: #fdf0c9;
-  --hive-band-b: #f0d68c;
+  --hive-band-b: #e6cd8c;
+  --hive-honey-a: #f8c94c;
+  --hive-honey-b: #dc9f12;
+  --hive-shade-top: rgba(255, 255, 255, 0.4);
+  --hive-shade-bottom: rgba(60, 40, 12, 0.14);
   --hive-border: #231a0f;
+  --hive-entrance: #231a0f;
+  --hive-dome-r: 1.75rem;
+  --hive-foot-r: 0.45rem;
+  --hive-band-size: 9px;
 }
 
 *,
@@ -577,15 +585,19 @@ main {
   border-radius: 2px;
 }
 
-/* Buttons: bee colours, pill shaped, thumb-sized */
+/* Buttons: little straw hives (skeps) with banded sides and an entrance hole.
+   A bee flies out and circles them when pressed (contact-bee.js). */
 .button {
+  --band: var(--hive-honey-a);
+  --band-line: var(--hive-honey-b);
+  --label-glow: #ffe9a6;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  min-height: 3.25rem;
-  padding: 0.75rem 1.5rem;
+  min-height: 3.5rem;
+  padding: 0.8rem 1.5rem 1.1rem;
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 1.0625rem;
@@ -593,22 +605,58 @@ main {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  color: var(--color-on-dusk);
-  background: var(--color-dusk);
-  border: 2px solid var(--color-dusk);
-  border-radius: 999px;
-  box-shadow: 0 3px 0 rgba(35, 26, 15, 0.16);
+  color: var(--color-text);
+  /* Soft halo so the label stays readable over the bands */
+  text-shadow:
+    0 0 2px var(--label-glow),
+    0 0 6px var(--label-glow),
+    0 0 12px var(--label-glow);
+  border: 2px solid var(--hive-border);
+  border-radius: var(--hive-dome-r) var(--hive-dome-r) var(--hive-foot-r) var(--hive-foot-r);
+  background-color: var(--band);
+  background-image:
+    linear-gradient(
+      180deg,
+      var(--hive-shade-top) 0%,
+      transparent 38%,
+      transparent 62%,
+      var(--hive-shade-bottom) 100%
+    ),
+    repeating-linear-gradient(
+      180deg,
+      var(--band) 0 calc(var(--hive-band-size) - 2px),
+      var(--band-line) calc(var(--hive-band-size) - 2px) var(--hive-band-size)
+    );
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 3px 0 rgba(35, 26, 15, 0.2);
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+/* The hive's entrance hole */
+.button::before {
+  content: "";
+  position: absolute;
+  bottom: 0.32rem;
+  left: 50%;
+  width: 0.6rem;
+  height: 0.4rem;
+  transform: translateX(-50%);
+  background: var(--hive-entrance);
+  border-radius: 50% 50% 45% 45%;
+  pointer-events: none;
 }
 
 .button:hover {
-  background: var(--color-dusk-soft);
+  filter: brightness(1.05) saturate(1.05);
 }
 
 .button:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(35, 26, 15, 0.16);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 1px 0 rgba(35, 26, 15, 0.2);
 }
 
 .button:focus-visible {
@@ -616,33 +664,15 @@ main {
   outline-offset: 3px;
 }
 
+/* Pale straw hive, beside the honey one */
 .button-light {
-  color: var(--color-text);
-  background: var(--color-honey);
+  --band: var(--hive-band-a);
+  --band-line: var(--hive-band-b);
+  --label-glow: #fffbea;
 }
 
-.button-light:hover {
-  background: #ffc53a;
-}
-
-/* On the dusk band */
-.button-outline {
-  color: var(--color-honey);
-  background: transparent;
-  border-color: var(--color-honey);
-  box-shadow: none;
-  font-size: 1rem;
-}
-
-.button-outline:hover {
-  background: rgba(244, 180, 26, 0.12);
-}
-
-.button-outline:active {
-  box-shadow: none;
-}
-
-.button-outline:focus-visible {
+/* On the dusk band the focus ring needs to be light */
+.section-value-banner .button:focus-visible {
   outline-color: var(--color-on-dusk);
 }
 
