@@ -88,6 +88,7 @@
     start: function () { return Promise.resolve({ signedIn: true, email: '', name: 'Cassie', records: 'on' }); },
     signIn: function () { return Promise.resolve(); },
     sendLink: function () { return Promise.resolve(); },
+    google: function () { return Promise.resolve(); },
     signOut: function () { return Promise.resolve(); },
     setPassword: function () { return Promise.resolve(); },
     onAuthChange: function () {},
@@ -158,6 +159,15 @@
       needsClient();
       var res = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: HERE } });
       if (res.error && res.error.code !== 'otp_disabled' && !/signups not allowed/i.test(res.error.message || '')) throw res.error;
+    },
+
+    // Hands over to Google, which sends her back here signed in. A Google address that matches
+    // an account already made for her signs in to that same account. Unlike the two ways above,
+    // this one can make a new account for a Google address the project has never seen; such an
+    // account is not in cb_members, so it can read and save nothing.
+    google: async function () {
+      needsClient();
+      check(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE, queryParams: { prompt: 'select_account' } } }));
     },
 
     // This browser only. The account is shared with the project's other apps, and the default

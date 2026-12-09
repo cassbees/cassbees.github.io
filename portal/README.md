@@ -53,7 +53,17 @@ The map is [Leaflet](https://leafletjs.com) 1.9.4 drawing [OpenStreetMap](https:
 
 ## Signing in
 
-Email and password, or "Email me a sign-in link instead". There is no sign-up form: accounts are made by hand in the Supabase dashboard, then added to `cb_members` (the last lines of the SQL file show how). The sign-in link never makes an account, and the page says the same thing whether or not the email has one.
+Three ways, all ending in the same account:
+
+- **Continue with Google.** The project's own Google sign-in, shared with its other apps. A Google address that matches an account already made (and confirmed) signs in to that account, so a member stays a member.
+- **Email and password.**
+- **"Email me a sign-in link instead".** It never makes an account, and the page says the same thing whether or not the email has one.
+
+There is no sign-up form: accounts are made by hand in the Supabase dashboard, then added to `cb_members` (the last lines of the SQL file show how).
+
+Google is the one way a stranger can end up with an account: the project lets new Google addresses sign up, because its other apps need that. Such an account is not in `cb_members`, so it reads and saves nothing and sees "This account is not on the bee portal". Membership, not sign-in, is what protects the records.
+
+Google and the sign-in link both send her back to this page, which works only for addresses on the project's redirect allow-list (Authentication, URL Configuration): `https://cassbees.com/**`, plus `http://localhost:<port>/**` for a local run. An address that is not on the list lands on the project's default site instead.
 
 ## Trying it without an account
 

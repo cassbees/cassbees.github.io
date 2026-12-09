@@ -206,7 +206,15 @@
   padding-top: clamp(2rem, 9vh, 5rem);
   text-align: center;
 }
-.signin .card { text-align: left; margin-top: 1.5rem; }
+.signin .card { text-align: left; margin-top: 0; }
+.signin-google { margin-top: 1.5rem; }
+.signin-google .form-note { margin-top: 0.5rem; }
+/* Google's own look for this button: white, dark text, its mark in colour on the left. */
+.btn-google { gap: 0.65rem; color: #1f1f1f; background: #fff; border-color: #747775; }
+.btn-google:hover { background: #f2f2f2; }
+.btn-google img { flex: none; width: 18px; height: 18px; }
+.signin .or { display: flex; align-items: center; gap: 0.75rem; margin: 0.9rem 0; font-size: 0.9375rem; font-weight: 600; color: var(--p-muted); }
+.signin .or::before, .signin .or::after { content: ""; flex: 1; border-top: 1.5px solid rgba(43, 36, 24, 0.25); }
 .signin-bee { display: block; width: 72px; height: 72px; margin: 0 auto 0.75rem; }
 .signin .fineprint { margin-top: 1.5rem; }
 

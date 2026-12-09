@@ -200,10 +200,23 @@
       }).then(function () { linkButton.disabled = false; });
     } }, 'Email me a sign-in link instead');
 
+    var googleNote = h('p', { class: 'form-note' });
+    var googleButton = h('button', { type: 'button', class: 'btn btn-google', onclick: function () {
+      googleButton.disabled = true;
+      say(googleNote, '', '');
+      // On success the browser leaves for Google, so there is nothing to do here but wait.
+      store.google().catch(function (error) {
+        say(googleNote, reason(error), 'bad');
+        googleButton.disabled = false;
+      });
+    } }, h('img', { src: 'google-g.svg', alt: '', width: '18', height: '18' }), 'Continue with Google');
+
     return h('div', { class: 'signin' },
       h('img', { class: 'signin-bee', src: '../bee.svg', alt: '', width: '72', height: '72' }),
       h('h1', {}, 'Bee portal'),
       h('p', { class: 'lede' }, 'Sign in to keep your hive records.'),
+      h('div', { class: 'signin-google' }, googleButton, googleNote),
+      h('p', { class: 'or' }, 'or'),
       form,
       linkButton,
       h('p', { class: 'fineprint' }, h('a', { href: '../' }, 'Back to cassbees.com'))
@@ -736,6 +749,8 @@
   }
 
   root.addEventListener('hashchange', route);
+  // Back from Google without signing in: the page can return exactly as it was left, button greyed.
+  root.addEventListener('pageshow', function (event) { if (event.persisted && !(who && who.signedIn)) boot(); });
   store.onAuthChange(function (event) {
     // Signed in or out in another tab: catch up, unless this tab already knows.
     if ((event === 'SIGNED_OUT') === !!(who && who.signedIn)) { hives = null; boot(); }
