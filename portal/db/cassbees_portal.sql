@@ -1,7 +1,9 @@
 -- Bee portal backend for cassbees.com, for the shared Supabase project "shared-tooling"
 -- (cjwybuhogxyayjnuxpem). Ledger name: cassbees_portal.
 --
--- STATUS: PROPOSED. Not applied to any database yet.
+-- STATUS: APPLIED to shared-tooling on 2026-12-09 (UTC) with `supabase db push`, as migration
+-- version 20261209024440, name cassbees_portal. Every statement below is as it was applied; only this status
+-- note changed. Change the database with a new file beside this one, never by editing this one.
 --
 -- The project is shared with other apps, so:
 --   * Every name here is cb_ (tables, functions, triggers, policies, index). Nothing outside cb_ is

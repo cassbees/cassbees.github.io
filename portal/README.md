@@ -63,6 +63,17 @@ Add `?demo=1` to the address: `/portal/?demo=1`. It opens signed in as an exampl
 
 From the repo root: `python3 -m http.server 4173`, then open `http://localhost:4173/portal/`. Password sign-in works from any address. The sign-in link needs the address on the redirect allow-list.
 
+## Changing the database
+
+`db/cassbees_portal.sql` was applied to the shared project with the Supabase CLI, which records it in the project's migration list. The project's list also holds the other apps' migrations, so the push is done from a throwaway folder outside this repo:
+
+1. In an empty folder: `supabase init`, then `supabase link --project-ref cjwybuhogxyayjnuxpem`.
+2. `supabase migration fetch --linked` brings down the list as it stands.
+3. `supabase migration new <name>`, and copy the new SQL file from `db/` into the file it makes.
+4. `supabase db push --linked --dry-run` must list that one file and nothing else. Then push without `--dry-run`.
+
+Only `cb_` objects, RLS on every new table, and never a repair of the project's migration history.
+
 ## Adding a tool
 
 Add a `cb_` table with its policies to a new SQL file in `db/`, its calls to both stores in `store.js`, a screen in `app.js`, and a line in the tools list on the home screen.
