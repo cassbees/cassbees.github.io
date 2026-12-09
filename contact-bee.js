@@ -34,7 +34,7 @@
   }
 
   /**
-   * Runs the same hive-button bee orbit used in the contact section.
+   * Bee pops out of a pressed button, orbits it, and goes back in.
    * @param {Element} el — element whose bounds center the orbit (e.g. a.button or summary.button)
    * @param {function(): void} [onDone] — runs after animation and cleanup (e.g. navigate)
    * @returns {boolean} true if the animation started, false if another run was already in progress
@@ -76,7 +76,8 @@
     return true;
   }
 
-  var links = document.querySelectorAll('.section-contact a.button');
+  // Call and Email buttons, in the hero and in the contact section.
+  var links = document.querySelectorAll('a.button');
   for (var i = 0; i < links.length; i++) {
     links[i].addEventListener('click', function (e) {
       if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

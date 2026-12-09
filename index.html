@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Cassie collects friendly bee swarms for the cost of materials. Difficult hives may require a time-based fee and backup help.">
+  <meta name="theme-color" content="#fbf5e7">
   <title>Cassie &amp; the Bees — Swarm collection</title>
+  <link rel="icon" href="bee.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <!--
     GitHub Pages checklist:
@@ -15,16 +17,25 @@
 
   -->
 </head>
-<body>
+<body class="home">
   <a class="skip-link" href="#main">Skip to main content</a>
   <img class="bee-flight" src="bee.svg" alt="" aria-hidden="true" decoding="async" width="80" height="80">
   <img class="bee-hive-fx" src="bee.svg" alt="" aria-hidden="true" decoding="async" width="80" height="80">
 
-  <header class="site-header">
-    <div class="wrap">
+  <header class="site-header hero">
+    <!-- For Cassie: the way in to her portal. Small on purpose, but a full thumb-sized tap target. -->
+    <a class="portal-link" href="/portal/">
+      <svg viewBox="0 0 24 24" width="18" height="18" focusable="false" aria-hidden="true">
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4.5 7.25v8.5L12 20l7.5-4.25v-8.5L12 3Z"/>
+        <circle cx="12" cy="11.5" r="2" fill="currentColor"/>
+      </svg>
+      Cassie’s portal
+    </a>
+
+    <div class="wrap hero-inner">
       <figure class="hero-photo">
         <img
-          src="IMG_6167.png"
+          src="hero.jpg"
           alt="Cassie in a beekeeping suit at sunset, waving beside a hive with a smoker."
           width="1536"
           height="912"
@@ -32,9 +43,15 @@
           fetchpriority="high"
         >
       </figure>
-      <h1>Cassie &amp; the Bees</h1>
-      <p class="tagline">I’m Cassie. I’m a hobbyist beekeeper who loves bees and likes helping people give swarms a good home—when we can do it safely.</p>
-      <p class="region">From Austin to San Antonio</p>
+      <div class="hero-text">
+        <h1>Cassie <span class="amp">&amp;</span> the Bees</h1>
+        <p class="tagline">I’m Cassie. I’m a hobbyist beekeeper who loves bees and likes helping people give swarms a good home—when we can do it safely.</p>
+        <p class="region">From Austin to San Antonio</p>
+        <p class="hero-actions">
+          <a class="button" href="tel:+15123600599" aria-label="Call office at 512-360-0599">Call my office</a>
+          <a class="button button-light" href="mailto:cassie@cassbees.com?subject=Bee%20collection%20request">Email Cassie</a>
+        </p>
+      </div>
     </div>
   </header>
 
@@ -44,7 +61,7 @@
         <h2 id="value-banner-heading">Want bees on your land?</h2>
         <p>I can <strong>lease bees on your land</strong> and can <strong>maintain</strong> them: feeding, colony health, and seasonal work as we agree.</p>
         <details class="value-banner-details">
-          <summary class="button">Show more: Texas ag appraisal, acreage fit, and disclaimers</summary>
+          <summary class="button">Texas ag appraisal, acreage fit, and disclaimers</summary>
           <div class="value-banner-details-body">
             <p>If you have between 6 and 20 acres, bees can qualify your land for agricultural use, which may reduce property taxes by valuing land for productivity instead of market value when the land and use meet the rules. This often requires multiple years of proof and is at the county tax office’s discretion. Counties don’t all apply this the same way; I’m glad to help you frame questions for your appraisal district.</p>
             <p class="value-banner-note"><strong>Not legal or tax advice.</strong> Eligibility turns on current law and your <strong>county appraisal district</strong>—and sometimes a CPA or attorney. Lease and care are spelled out in a <strong>written agreement</strong> between us.</p>
@@ -62,7 +79,7 @@
 
       <section class="section" aria-labelledby="offer-heading">
         <h2 id="offer-heading">What I offer</h2>
-        <ul class="list-plain">
+        <ul class="list-plain" role="list">
           <li>Swarm collection and cut-outs when the setup is reasonable for my skill level</li>
           <li>Bees rehomed into proper equipment when possible, so they have a fair chance to thrive</li>
           <li>Clear communication about risk, timing, and what “success” looks like</li>
@@ -92,10 +109,16 @@
       <section class="section section-contact" aria-labelledby="contact-heading">
         <h2 id="contact-heading">Get in touch</h2>
         <p>Tell me what you’re seeing (where the bees are, how long they’ve been there, and a photo if you can). I’ll reply as soon as I’m able.</p>
-        <p><a class="button" href="tel:+15123600599" aria-label="Call office at 512-360-0599">Call my office</a></p>
-        <p class="contact-subline">Prefer the phone? I’m at <a class="contact-inline" href="tel:+15123600599">(512) 360-0599</a><br>Happy to chat about what you’re seeing.</p>
-        <p><a class="button" href="mailto:cassie@cassbees.com?subject=Bee%20collection%20request">Email Cassie</a></p>
-        <p class="contact-subline">Rather write? <a class="contact-inline" href="mailto:cassie@cassbees.com?subject=Bee%20collection%20request">cassie@cassbees.com</a> goes<br>straight to me, and I read every message.</p>
+        <div class="contact-ways">
+          <div class="contact-way">
+            <a class="button" href="tel:+15123600599" aria-label="Call office at 512-360-0599">Call my office</a>
+            <p class="contact-subline">Prefer the phone? I’m at <a class="contact-inline" href="tel:+15123600599">(512) 360-0599</a>. Happy to chat about what you’re seeing.</p>
+          </div>
+          <div class="contact-way">
+            <a class="button button-light" href="mailto:cassie@cassbees.com?subject=Bee%20collection%20request">Email Cassie</a>
+            <p class="contact-subline">Rather write? <a class="contact-inline" href="mailto:cassie@cassbees.com?subject=Bee%20collection%20request">cassie@cassbees.com</a> goes straight to me, and I read every message.</p>
+          </div>
+        </div>
       </section>
 
       <section class="section section-video" aria-labelledby="video-heading">
@@ -107,7 +130,7 @@
             controls
             playsinline
             preload="metadata"
-            poster="IMG_6167.png"
+            poster="hero.jpg"
             width="1280"
             height="720"
             aria-describedby="video-heading"
