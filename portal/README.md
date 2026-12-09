@@ -74,6 +74,8 @@ From the repo root: `python3 -m http.server 4173`, then open `http://localhost:4
 
 Only `cb_` objects, RLS on every new table, and never a repair of the project's migration history.
 
+The member list is filled the same way, by a migration named `cassbees_portal_members`. Its SQL is deliberately not in this repo, because it names real sign-in emails. It only adds rows to `cb_members`, and it skips an email that has no account rather than making one.
+
 ## Adding a tool
 
 Add a `cb_` table with its policies to a new SQL file in `db/`, its calls to both stores in `store.js`, a screen in `app.js`, and a line in the tools list on the home screen.
