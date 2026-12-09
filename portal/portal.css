@@ -1,0 +1,273 @@
+/* Bee portal. Mobile-first, in the site's colours. The values are copied from ../styles.css
+   rather than read from it: the portal does not load that file, so the two cannot collide. */
+
+.portal-body {
+  --p-bg: #ffdc2e;
+  --p-surface: #fffef2;
+  --p-text: #1f1a12;
+  --p-muted: #453d2a;
+  --p-accent: #8a5e06;
+  --p-border: #b8941a;
+  --p-soft: #fff59a;
+  --p-radius: 12px;
+  --p-shadow: 0 8px 24px rgba(31, 26, 18, 0.12);
+  --p-good: #1d5c2b;
+  --p-bad: #a32012;
+
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--p-bg);
+  color: var(--p-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+.portal,
+.portal *,
+.portal *::before,
+.portal *::after {
+  box-sizing: border-box;
+}
+
+.portal {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0 1rem calc(3rem + env(safe-area-inset-bottom));
+}
+
+.portal h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.6rem, 6vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.portal h1:focus { outline: none; }
+.portal h2 {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.portal .card h2 { margin-top: 0; }
+.portal p { margin: 0 0 1rem; }
+.portal a { color: var(--p-accent); }
+.portal [hidden] { display: none !important; }
+
+.portal-loading {
+  margin: 0;
+  padding: 4rem 1rem;
+  text-align: center;
+  color: var(--p-muted);
+}
+
+.lede { color: var(--p-muted); }
+.fineprint { font-size: 0.9375rem; color: var(--p-muted); }
+
+/* ---------- shared pieces ---------- */
+.card {
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  box-shadow: var(--p-shadow);
+  padding: 1.25rem;
+}
+.stack > * { margin: 0; }
+.stack > * + * { margin-top: 1rem; }
+
+.field { display: block; }
+.field-label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+.field-hint { display: block; margin-top: 0.3rem; font-size: 0.9375rem; color: var(--p-muted); }
+
+.portal input,
+.portal select,
+.portal textarea {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-size: 1.0625rem; /* 16px or more, so a phone does not zoom in on focus */
+  color: var(--p-text);
+  background: #fff;
+  border: 1.5px solid var(--p-border);
+  border-radius: 10px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.portal select {
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231f1a12' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  background-size: 0.75rem;
+}
+.portal textarea { min-height: 7rem; resize: vertical; line-height: 1.45; }
+.portal input:focus-visible,
+.portal select:focus-visible,
+.portal textarea:focus-visible,
+.portal a:focus-visible,
+.portal button:focus-visible,
+.portal summary:focus-visible {
+  outline: 3px solid var(--p-text);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--p-text);
+  background: var(--p-surface);
+  border: 1.5px solid var(--p-text);
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:hover { background: var(--p-soft); }
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.btn-primary { color: #fff; background: var(--p-text); }
+.btn-primary:hover { background: #3a3122; }
+.btn-quiet { margin-top: 0.75rem; background: transparent; border-color: transparent; text-decoration: underline; font-weight: 600; }
+.btn-quiet:hover { background: rgba(255, 255, 255, 0.4); }
+.portal a.btn { color: var(--p-text); }
+.btn-small { width: auto; min-height: 2.5rem; padding: 0.35rem 0.9rem; font-size: 0.9375rem; }
+
+.form-note { min-height: 1.4em; font-size: 0.9375rem; font-weight: 600; }
+.form-note:empty { display: none; }
+.form-note.is-good { color: var(--p-good); }
+.form-note.is-bad { color: var(--p-bad); }
+
+/* ---------- signed out ---------- */
+.signin {
+  padding-top: clamp(2rem, 9vh, 5rem);
+  text-align: center;
+}
+.signin .card { text-align: left; margin-top: 1.5rem; }
+.signin-bee { display: block; width: 72px; height: 72px; margin: 0 auto 0.75rem; }
+.signin .fineprint { margin-top: 1.5rem; }
+
+/* ---------- signed in ---------- */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) 0 0.75rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--p-border);
+}
+.portal .bar-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 800;
+  color: var(--p-text);
+  text-decoration: none;
+}
+.bar-home img { width: 28px; height: 28px; }
+
+.banner {
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9375rem;
+  background: var(--p-surface);
+  border: 1.5px dashed var(--p-text);
+  border-radius: 10px;
+}
+
+.crumb { margin-bottom: 0.5rem; }
+.portal .crumb a { display: inline-block; padding: 0.4rem 0; font-weight: 600; text-decoration: none; }
+
+.tools,
+.hives,
+.notes { list-style: none; margin: 0; padding: 0; }
+.tools > li + li,
+.hives > li + li { margin-top: 0.75rem; }
+
+.portal .tool a,
+.tool.is-off,
+.portal .hive {
+  display: block;
+  padding: 1rem 1.1rem;
+  color: var(--p-text);
+  text-decoration: none;
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  box-shadow: var(--p-shadow);
+}
+.portal .tool a:hover,
+.portal .hive:hover { background: #fff; border-color: var(--p-text); }
+.tool.is-off { box-shadow: none; border-style: dashed; background: transparent; color: var(--p-muted); }
+.tool-title { display: block; font-size: 1.15rem; font-weight: 800; }
+.tool a .tool-title::after { content: " ›"; }
+.tool-text { display: block; margin-top: 0.15rem; color: var(--p-muted); }
+
+.account { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--p-border); }
+.account summary,
+.adder summary { font-weight: 700; cursor: pointer; padding: 0.35rem 0; }
+.account details[open] summary,
+.adder[open] summary { margin-bottom: 1rem; }
+
+/* hives */
+.hive-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.hive-name { font-size: 1.15rem; font-weight: 800; overflow-wrap: anywhere; }
+.hive-where,
+.hive-last { display: block; color: var(--p-muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
+.adder { margin-top: 1.25rem; }
+
+.pill {
+  flex: none;
+  padding: 0.1rem 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  white-space: nowrap;
+}
+.pill-active { color: var(--p-good); background: #e7f4e4; }
+.pill-weak { color: #7a4a00; background: #ffeccc; }
+.pill-queenless { color: var(--p-bad); background: #fde6e2; }
+.pill-lost,
+.pill-retired { color: var(--p-muted); background: #efe9d8; }
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0.75rem 0 1.25rem;
+}
+.facts dt { font-weight: 600; color: var(--p-muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts dd select { display: inline-block; width: auto; min-width: 9.5rem; }
+.facts .form-note { display: inline; }
+.hive-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.pair { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 26rem) {
+  .pair { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+}
+
+.note {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--p-border);
+}
+.note p { margin: 0; }
+.note p + p { margin-top: 0.25rem; }
+.note-day { font-weight: 800; }
+.note-by { font-weight: 400; color: var(--p-muted); }
+.note-seen { font-size: 0.9375rem; font-weight: 600; color: var(--p-muted); }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
