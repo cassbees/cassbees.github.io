@@ -43,6 +43,8 @@
   --hive-dome-r: 1.75rem;
   --hive-foot-r: 0.45rem;
   --hive-band-size: 9px;
+  /* Faint honeycomb for the dusk band and the footer */
+  --honeycomb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 28 49'%3E%3Cpath fill='none' stroke='%23f4b41a' stroke-opacity='.09' d='M14 8.5l13 7.5v15l-13 7.5L1 31V16zM14 0v8.5M14 38.5V49M1 16l-1-.6M27 16l1-.6M1 31l-1 .6M27 31l1 .6'/%3E%3C/svg%3E");
 }
 
 *,
@@ -100,6 +102,14 @@ body {
   padding-inline: 1rem;
 }
 
+/* Homepage on a wide screen: same edges as the hero, so the page reads as one column of blocks */
+@media (min-width: 900px) {
+  .wrap-wide {
+    max-width: var(--max-width-wide);
+    padding-inline: 1.5rem;
+  }
+}
+
 /* Header (shared with the label page) */
 .site-header {
   padding: var(--space-lg) 0 var(--space-lg);
@@ -154,7 +164,17 @@ body {
   text-wrap: balance;
 }
 
-.hero h1 .amp {
+.hero-kicker {
+  margin: 0 0 var(--space-sm);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent-dark);
+}
+
+.hero h1 .amp,
+.footer-name .amp {
   font-style: italic;
   font-weight: 400;
   color: var(--color-accent-dark);
@@ -186,7 +206,7 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-sm);
-  margin: var(--space-lg) 0 0;
+  margin: var(--space-md) 0 0;
 }
 
 .hero-actions .button {
@@ -194,7 +214,46 @@ body {
   max-width: 17rem;
 }
 
-/* Cassie's way in to the portal: small, top corner, thumb-sized */
+/* The number and address in plain sight on bigger screens, where the Call button
+   cannot dial. On a phone the two buttons do the job, so this line stays out of the way. */
+.hero-contact {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.6rem;
+  margin: var(--space-sm) 0 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.hero-contact a,
+.value-banner-ask a {
+  display: inline-block;
+  padding: 0.6rem 0;
+  font-weight: 650;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-honey);
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.2em;
+}
+
+.hero-contact a:hover {
+  color: var(--color-accent-dark);
+}
+
+.hero-contact a:focus-visible {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.hero-contact span {
+  padding: 0.6rem 0;
+}
+
+/* Cassie's way in to the portal: top corner, thumb-sized, and quiet,
+   because every visitor sees it and only Cassie needs it */
 .portal-link {
   position: absolute;
   top: max(0.75rem, env(safe-area-inset-top));
@@ -206,29 +265,31 @@ body {
   min-height: 2.75rem;
   padding: 0.5rem 0.95rem 0.5rem 0.75rem;
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1;
-  color: var(--color-text);
+  color: #fff;
   text-decoration: none;
-  background: rgba(255, 253, 247, 0.94);
-  border: 1px solid rgba(35, 26, 15, 0.18);
+  /* Smoked glass over the photo */
+  background: rgba(38, 27, 16, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  box-shadow: 0 2px 10px rgba(35, 26, 15, 0.22);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .portal-link svg {
   flex: none;
-  color: var(--color-accent-dark);
+  color: var(--color-honey);
 }
 
 .portal-link:hover {
-  background: #fff;
+  background: rgba(38, 27, 16, 0.78);
 }
 
 .portal-link:focus-visible {
   outline: 3px solid var(--color-honey);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-dusk), 0 2px 10px rgba(35, 26, 15, 0.22);
+  box-shadow: 0 0 0 2px var(--color-dusk);
 }
 
 @media (min-width: 640px) {
@@ -242,9 +303,28 @@ body {
     box-shadow: var(--shadow);
   }
 
+  .hero-contact {
+    display: flex;
+  }
+
+  /* Off the photo, on the cream page: a plain outline */
   .portal-link {
     top: 1rem;
     right: 1.25rem;
+    color: var(--color-text-muted);
+    background: transparent;
+    border-color: var(--color-border);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .portal-link svg {
+    color: var(--color-accent-dark);
+  }
+
+  .portal-link:hover {
+    color: var(--color-text);
+    background: var(--color-surface);
   }
 }
 
@@ -282,7 +362,8 @@ body {
     text-wrap: pretty;
   }
 
-  .hero-actions {
+  .hero-actions,
+  .hero-contact {
     justify-content: flex-start;
   }
 
@@ -338,6 +419,25 @@ main {
   color: var(--color-text);
 }
 
+/* Story and offer, with the video: stacked on a phone, side by side on a wide screen */
+.about {
+  display: grid;
+  gap: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+
+@media (min-width: 900px) {
+  .about {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    column-gap: 4.5rem;
+    align-items: start;
+  }
+
+  .home .section h2 {
+    font-size: 1.875rem;
+  }
+}
+
 /* Offer list: honeycomb-cell bullets */
 .list-plain {
   margin: 0 0 var(--space-lg);
@@ -383,7 +483,7 @@ main {
   text-align: center;
   color: var(--color-on-dusk);
   background-color: var(--color-dusk);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 28 49'%3E%3Cpath fill='none' stroke='%23f4b41a' stroke-opacity='.09' d='M14 8.5l13 7.5v15l-13 7.5L1 31V16zM14 0v8.5M14 38.5V49M1 16l-1-.6M27 16l1-.6M1 31l-1 .6M27 31l1 .6'/%3E%3C/svg%3E");
+  background-image: var(--honeycomb);
 }
 
 .section-value-banner--fullbleed {
@@ -467,8 +567,29 @@ main {
   border-top: 1px solid rgba(251, 240, 214, 0.2);
 }
 
+.section-value-banner p.value-banner-ask {
+  margin: var(--space-md) auto 0;
+  font-size: 1rem;
+}
+
+.value-banner-ask a {
+  color: var(--color-honey);
+  text-decoration-color: rgba(244, 180, 26, 0.5);
+}
+
+.value-banner-ask a:hover {
+  color: #ffd36b;
+}
+
+.value-banner-ask a:focus-visible {
+  outline: 3px solid var(--color-on-dusk);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 /* Pricing */
 .pricing-intro {
+  max-width: 40rem;
   font-size: 1.0625rem;
   color: var(--color-text-muted);
 }
@@ -500,6 +621,26 @@ main {
 .card-spicy {
   background: var(--color-card-spicy);
   border-top-color: var(--color-spicy);
+}
+
+/* The answer at a glance; the paragraphs below explain it */
+.card .card-price {
+  margin: 0 0 var(--space-md);
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.card h3 {
+  margin-bottom: var(--space-xs);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .card p {
@@ -535,7 +676,8 @@ main {
 .contact-ways {
   display: grid;
   gap: var(--space-lg);
-  margin-top: var(--space-lg);
+  max-width: 40rem;
+  margin: var(--space-lg) auto 0;
 }
 
 .contact-way .button {
@@ -676,22 +818,26 @@ main {
   outline-color: var(--color-on-dusk);
 }
 
-/* Video */
-.section-video .video-intro {
-  margin: 0 0 var(--space-md);
+/* Video: filmed tall on a phone, so the player is tall too (no jump in size on play) */
+.section-video {
   text-align: center;
-  color: var(--color-text-muted);
 }
 
 .section-video h2 {
   margin-bottom: var(--space-xs);
-  text-align: center;
+}
+
+.section-video .video-intro {
+  margin: 0 0 var(--space-md);
+  color: var(--color-text-muted);
+  text-wrap: balance;
 }
 
 .section-video .video-frame {
   position: relative;
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: 16rem;
+  aspect-ratio: 9 / 16;
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -701,8 +847,18 @@ main {
 .section-video video {
   display: block;
   width: 100%;
-  max-width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (min-width: 900px) {
+  .section-video {
+    text-align: left;
+  }
+
+  .section-video .video-frame {
+    max-width: none;
+  }
 }
 
 .section-video .video-play-overlay {
@@ -716,7 +872,7 @@ main {
   padding: 0;
   border: none;
   cursor: pointer;
-  background: rgba(38, 27, 16, 0.3);
+  background: rgba(38, 27, 16, 0.25);
   transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
@@ -730,8 +886,8 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(4.5rem, 18vw, 6rem);
-  height: clamp(4.5rem, 18vw, 6rem);
+  width: 4.5rem;
+  height: 4.5rem;
   border-radius: 50%;
   color: var(--color-dusk);
   background: var(--color-honey);
@@ -758,19 +914,39 @@ main {
   outline-offset: 4px;
 }
 
-/* Footer */
+/* Footer: who and where, one last time (the contact card sits right above it) */
 .site-footer {
-  margin-top: var(--space-lg);
-  padding: var(--space-lg) 0 var(--space-xl);
-  border-top: 1px solid var(--color-line);
-  background: var(--color-bg);
+  padding: var(--space-xl) 0;
+  text-align: center;
+  color: var(--color-on-dusk);
+  background-color: var(--color-dusk);
+  background-image: var(--honeycomb);
 }
 
 .site-footer p {
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  text-align: center;
+  font-size: 0.9375rem;
+  text-wrap: balance;
+  color: rgba(251, 240, 214, 0.82);
+}
+
+.site-footer .footer-name {
+  margin-bottom: var(--space-xs);
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-on-dusk);
+}
+
+.footer-name .amp {
+  color: var(--color-honey);
+}
+
+.site-footer .footer-legal {
+  margin-top: var(--space-md);
+  font-size: 0.8125rem;
+  color: rgba(251, 240, 214, 0.6);
 }
 
 /* Decorative flying bee (viewport loop) */
