@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Honey labels — Cassie &amp; the Bees</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="labels.css">
+  <!--
+    Not linked from the public pages on purpose: this page is for printing jar labels at home.
+    Cassie's portal (../portal/) lists it as one of her tools, and the link at the top goes back there.
+    It talks straight to a Brother P-touch (PT-D610BT) over USB, which needs Chrome or Edge on a computer.
+  -->
+</head>
+<body>
+  <header class="site-header labels-header">
+    <div class="wrap">
+      <p class="back"><a href="../portal/">&larr; Back to the portal</a></p>
+      <h1>Honey labels</h1>
+      <p class="region">Brother P-touch · 24 mm tape</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="section labels-card" aria-labelledby="label-heading">
+        <h2 id="label-heading">The label</h2>
+
+        <div class="tape-scroll">
+          <div class="tape" id="tape">
+            <canvas id="label-canvas" width="10" height="128" aria-label="Preview of the label as it will print"></canvas>
+          </div>
+        </div>
+        <p class="tape-size" id="tape-size" aria-live="polite"></p>
+
+        <fieldset class="styles" id="styles">
+          <legend class="field-name">Lettering</legend>
+        </fieldset>
+
+        <div class="fields">
+          <label class="field" for="weight-oz">
+            <span class="field-name">Net weight in ounces</span>
+            <input id="weight-oz" type="number" inputmode="decimal" min="0.1" max="999" step="0.1" value="9.5">
+            <span class="field-note" id="weight-note" aria-live="polite"></span>
+          </label>
+
+          <label class="field" for="copies">
+            <span class="field-name">How many labels</span>
+            <input id="copies" type="number" inputmode="numeric" min="1" max="100" step="1" value="1">
+            <span class="field-note" id="copies-note" aria-live="polite"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="section labels-card" aria-labelledby="printer-heading">
+        <h2 id="printer-heading">The printer</h2>
+        <p class="printer-line" id="printer-line" aria-live="polite">Not connected yet.</p>
+        <p class="printer-help" id="printer-help"></p>
+        <p class="message" id="message" role="status" aria-live="polite" hidden></p>
+
+        <div class="presses">
+          <button type="button" class="press press-quiet" id="connect">Connect the printer</button>
+          <button type="button" class="press press-main" id="print" disabled>Print 1 label</button>
+          <button type="button" class="press press-quiet" id="stop" hidden>Stop printing</button>
+        </div>
+      </section>
+
+      <details class="section labels-card steps">
+        <summary>First time? How to set up</summary>
+        <ol>
+          <li>Put a 24 mm tape cassette in the printer and close the cover.</li>
+          <li>Plug the printer into the computer with its USB cable and switch it on.</li>
+          <li>Open this page in <strong>Chrome</strong>. Safari cannot reach a USB printer.</li>
+          <li>Press <strong>Connect the printer</strong> and pick the P-touch from the list Chrome shows. Chrome remembers it, so next time the page connects by itself.</li>
+          <li>Type the weight, choose how many, and press <strong>Print</strong>.</li>
+        </ol>
+        <p>If the printer will not connect, quit Brother’s P-touch Editor if it is open, then switch the printer off and on again.</p>
+      </details>
+    </div>
+  </main>
+
+  <script src="labels.js" defer></script>
+</body>
+</html>
