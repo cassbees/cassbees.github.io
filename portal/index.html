@@ -9,7 +9,7 @@
   <link rel="icon" href="../bee.svg" type="image/svg+xml">
   <!-- The portal carries its own styles and does not load ../styles.css, so a change to the
        public site's stylesheet can never restyle or break the sign-in. -->
-  <link rel="stylesheet" href="portal.css?v=2">
+  <link rel="stylesheet" href="portal.css?v=7">
 </head>
 <body class="portal-body">
   <main id="portal" class="portal">
@@ -17,10 +17,11 @@
   </main>
   <noscript><p class="portal-loading">The bee portal needs JavaScript switched on.</p></noscript>
 
-  <!-- Supabase's browser client, one pinned file. Nothing else is loaded from outside the site. -->
+  <!-- Supabase's browser client, one pinned file. The only other things loaded from outside the
+       site are the map library and map pictures, and only when the hive map is opened (app.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="cloud.js?v=1"></script>
-  <script src="store.js?v=1"></script>
-  <script src="app.js?v=1"></script>
+  <script src="store.js?v=2"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

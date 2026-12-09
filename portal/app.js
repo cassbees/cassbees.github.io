@@ -18,6 +18,15 @@
     retired: 'Retired'
   };
 
+  // The map: Leaflet drawing OpenStreetMap's tiles. Neither needs a key. Leaflet is loaded only
+  // when the map is first opened, and the browser checks each file against the hash given here.
+  var LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+  var LEAFLET_CSS = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+  var LEAFLET_JS = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+  var TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  // With no hives yet the map opens on the area the public site already names: Austin to San Antonio.
+  var START = { center: [29.85, -98.1], zoom: 8 };
+
   // ---------- small helpers ----------
   // Builds an element. Text always goes in as text, never as HTML, so a note can say anything.
   function h(tag, attrs) {
@@ -38,6 +47,9 @@
     if (Array.isArray(kid)) kid.forEach(function (k) { add(node, k); });
     else node.appendChild(typeof kid === 'string' ? doc.createTextNode(kid) : kid);
   }
+  function fill(node, kids) {
+    node.replaceChildren.apply(node, [].concat(kids).filter(Boolean));
+  }
 
   function parseDay(ymd) {
     var p = String(ymd).split('-');
@@ -47,8 +59,11 @@
     if (!ymd) return '';
     return parseDay(ymd).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   }
+  function daysSince(ymd) {
+    return Math.round((parseDay(root.cb.today()) - parseDay(ymd)) / 86400000);
+  }
   function howLongAgo(ymd) {
-    var days = Math.round((parseDay(root.cb.today()) - parseDay(ymd)) / 86400000);
+    var days = daysSince(ymd);
     if (days <= 0) return 'today';
     if (days === 1) return 'yesterday';
     if (days < 60) return days + ' days ago';
@@ -57,6 +72,31 @@
   function greeting() {
     var hour = new Date().getHours();
     return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  }
+
+  // The day a hive was last checked: its newest note marked checked. Null when it never was.
+  function lastChecked(hive) {
+    var day = null;
+    hive.notes.forEach(function (note) {
+      if (note.checked && (!day || note.noted_on > day)) day = note.noted_on;
+    });
+    return day;
+  }
+  function checkedWords(hive) {
+    var day = lastChecked(hive);
+    return day ? 'Last checked ' + howLongAgo(day) : 'Never checked';
+  }
+  function needsChecking(hive) {
+    return hive.status !== 'lost' && hive.status !== 'retired';
+  }
+  function sortNotes(hive) {
+    hive.notes.sort(function (a, b) {
+      if (a.noted_on !== b.noted_on) return a.noted_on < b.noted_on ? 1 : -1;
+      return (a.created_at || '') < (b.created_at || '') ? 1 : -1;
+    });
+  }
+  function hiveById(id) {
+    return (hives || []).filter(function (x) { return x.id === id; })[0] || null;
   }
 
   // What went wrong, in words she can act on.
@@ -71,6 +111,20 @@
     if (error && error.code === '42501') return 'This account is not allowed to save here.';
     if (/should be different from the old password/i.test(text)) return 'That is already your password.';
     return text;
+  }
+
+  // A short message at the bottom of the screen, for a press that has no form to answer under.
+  var toastTimer = null;
+  function toast(text, bad) {
+    var node = doc.getElementById('portal-toast');
+    if (!node) {
+      node = h('div', { id: 'portal-toast', class: 'toast', role: 'status' });
+      doc.body.appendChild(node);
+    }
+    node.textContent = text;
+    node.className = 'toast is-up' + (bad ? ' is-bad' : '');
+    root.clearTimeout(toastTimer);
+    toastTimer = root.setTimeout(function () { node.className = 'toast'; }, bad ? 6000 : 2500);
   }
 
   // Runs a form's save: one press at a time, with the reason shown under the form if it fails.
@@ -100,8 +154,11 @@
       hint ? h('span', { class: 'field-hint' }, hint) : null);
   }
 
-  function show(view) {
-    mount.replaceChildren.apply(mount, [].concat(view).filter(Boolean));
+  // `layout` is 'map' for the one screen that fills the phone and does not scroll as a page.
+  function show(view, layout) {
+    closeMap();
+    mount.classList.toggle('is-map', layout === 'map');
+    fill(mount, view);
     if (!firstDraw) {
       var heading = mount.querySelector('h1');
       if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
@@ -169,6 +226,7 @@
     store.signOut().then(function () {
       who = null;
       hives = null;
+      mapView = null;
       try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) { /* still signs out */ }
       boot();
     });
@@ -188,12 +246,13 @@
       )];
     }
     var name = who.name || '';
+    var off = who.records === 'off' ? 'Hive records are not switched on yet.' : null;
     return [topBar(), demoBanner(), h('div', { class: 'page' },
       h('h1', {}, greeting() + (name ? ', ' + name : '') + '.'),
       h('p', { class: 'lede' }, 'Your tools:'),
       h('ul', { class: 'tools' },
-        tool('#/hives', 'Hives', 'Your colonies, where they are, and notes from each inspection.',
-          who.records === 'off' ? 'Hive records are not switched on yet.' : null),
+        tool('#/map', 'Hive map', 'See every hive on a map. Add one where you are standing, or move one.', off),
+        tool('#/hives', 'Hives to check', 'Every hive with its notes, longest since checked first.', off),
         tool('../labels/', 'Honey label printer', 'Print jar labels on the label printer.')
       ),
       store.demo ? null : accountCard()
@@ -220,162 +279,409 @@
     );
   }
 
-  // ---------- hives ----------
+  // ---------- pieces the hive screens share ----------
   function statusPill(status) {
     return h('span', { class: 'pill pill-' + status }, STATUS[status] || status);
   }
-  function statusSelect(value) {
-    var select = h('select', { name: 'status' });
-    Object.keys(STATUS).forEach(function (key) {
-      select.appendChild(h('option', { value: key, selected: key === value }, STATUS[key]));
-    });
-    return select;
-  }
-  function lastChecked(hive) {
-    var latest = hive.inspections[0];
-    return latest ? 'Last checked ' + howLongAgo(latest.inspected_on) : 'No inspection notes yet';
-  }
 
-  function hivesScreen() {
-    var name = h('input', { type: 'text', name: 'name', maxlength: '80', required: true, autocomplete: 'off' });
-    var location = h('input', { type: 'text', name: 'location', maxlength: '200', autocomplete: 'off' });
-    var started = h('input', { type: 'date', name: 'started_on', max: root.cb.today() });
-    var form = h('form', { class: 'stack', novalidate: true },
-      field('Name', name, 'Whatever you call this colony.'),
-      field('Where it is', location),
-      field('Started on', started, 'When you installed or caught it. Leave empty if you are not sure.'),
-      h('button', { type: 'submit', class: 'btn btn-primary' }, 'Add hive'),
-      h('p', { class: 'form-note' })
-    );
-    var adder = h('details', { class: 'card adder', open: hives.length === 0 }, h('summary', {}, 'Add a hive'), form);
-    submitter(form, function () {
-      if (!name.value.trim()) throw new Error('Give the hive a name.');
-      return store.addHive({
-        name: name.value.trim(),
-        location: location.value.trim(),
-        started_on: started.value || null,
-        status: 'active'
-      }).then(function (row) {
-        row.inspections = [];
-        hives.push(row);
-        hives.sort(function (a, b) { return a.name.localeCompare(b.name); });
-        root.location.hash = '#/hives/' + row.id;
+  // One tap: writes a note dated today, marked checked, with no words. `after` redraws.
+  function checkButton(hive, after, small) {
+    var done = lastChecked(hive) === root.cb.today();
+    var button = h('button', {
+      type: 'button',
+      class: 'btn' + (small ? ' btn-small' : '') + (done ? ' is-done' : ' btn-primary'),
+      disabled: done
+    }, done ? 'Checked today ✓' : 'Checked today');
+    button.addEventListener('click', function () {
+      button.disabled = true;
+      store.addNote({ hive_id: hive.id, noted_on: root.cb.today(), checked: true, body: '' }).then(function (row) {
+        hive.notes.push(row);
+        sortNotes(hive);
+        toast(hive.name + ' marked as checked today.');
+        after();
+      }, function (error) {
+        button.disabled = false;
+        toast(reason(error), true);
       });
     });
+    return button;
+  }
 
+  // ---------- hives to check ----------
+  function listScreen() {
+    // Longest since checked first, never-checked before all, and hives that are gone at the end.
+    var sorted = hives.slice().sort(function (a, b) {
+      if (needsChecking(a) !== needsChecking(b)) return needsChecking(a) ? -1 : 1;
+      var da = lastChecked(a) || '', db = lastChecked(b) || '';
+      if (da !== db) return da < db ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
     return [topBar(), demoBanner(), h('div', { class: 'page' },
       h('p', { class: 'crumb' }, h('a', { href: '#/' }, '‹ Home')),
-      h('h1', {}, 'Hives'),
-      hives.length
-        ? h('ul', { class: 'hives' }, hives.map(function (hive) {
-            return h('li', {}, h('a', { class: 'hive', href: '#/hives/' + hive.id },
-              h('span', { class: 'hive-top' }, h('span', { class: 'hive-name' }, hive.name), statusPill(hive.status)),
-              hive.location ? h('span', { class: 'hive-where' }, hive.location) : null,
-              h('span', { class: 'hive-last' }, lastChecked(hive))
-            ));
-          }))
-        : h('p', { class: 'lede' }, 'No hives yet. Add your first one below.'),
-      adder
+      h('h1', {}, 'Hives to check'),
+      sorted.length
+        ? [h('p', { class: 'lede' }, 'Longest since checked first.'),
+           h('ul', { class: 'hives' }, sorted.map(function (hive) {
+             var day = lastChecked(hive);
+             return h('li', { class: 'hive-row' },
+               h('a', { class: 'hive', href: '#/hives/' + hive.id },
+                 h('span', { class: 'hive-name' }, hive.name),
+                 h('span', { class: 'hive-last' },
+                   hive.status === 'active' ? null : [statusPill(hive.status), ' '],
+                   day ? 'Checked ' + howLongAgo(day) : 'Never checked')
+               ),
+               needsChecking(hive) ? checkButton(hive, route, true) : null
+             );
+           }))]
+        : h('p', { class: 'lede' }, 'No hives yet. Add your first one on the map.'),
+      h('p', { class: 'after' }, h('a', { class: 'btn', href: '#/map' }, hives.length ? 'Open the hive map' : 'Add a hive on the map'))
     )];
   }
 
-  function seenWords(note) {
-    var words = [];
-    if (note.queen_seen === true) words.push('Queen seen');
-    if (note.queen_seen === false) words.push('Queen not seen');
-    if (note.eggs_seen === true) words.push('Eggs seen');
-    if (note.eggs_seen === false) words.push('No eggs');
-    return words;
-  }
-  function yesNo(name) {
-    return h('select', { name: name },
-      h('option', { value: '' }, 'Did not check'),
-      h('option', { value: 'yes' }, 'Yes'),
-      h('option', { value: 'no' }, 'No'));
-  }
-  function asAnswer(select) {
-    return select.value === 'yes' ? true : select.value === 'no' ? false : null;
-  }
-
+  // ---------- one hive ----------
   function hiveScreen(hive) {
-    var status = statusSelect(hive.status);
-    status.id = 'hive-status';
-    var statusNote = h('span', { class: 'form-note' });
+    var status = h('select', { id: 'hive-status', name: 'status' });
+    Object.keys(STATUS).forEach(function (key) {
+      status.appendChild(h('option', { value: key, selected: key === hive.status }, STATUS[key]));
+    });
     status.addEventListener('change', function () {
       var chosen = status.value;
       status.disabled = true;
-      store.setHiveStatus(hive.id, chosen).then(function () {
+      store.changeHive(hive.id, { status: chosen }).then(function () {
         hive.status = chosen;
-        say(statusNote, 'Saved.', 'good');
+        toast('Status saved.');
       }, function (error) {
         status.value = hive.status;
-        say(statusNote, reason(error), 'bad');
+        toast(reason(error), true);
       }).then(function () { status.disabled = false; });
     });
 
-    var day = h('input', { type: 'date', name: 'inspected_on', value: root.cb.today(), max: root.cb.today(), required: true });
-    var queen = yesNo('queen_seen');
-    var eggs = yesNo('eggs_seen');
-    var notes = h('textarea', { name: 'notes', rows: '4', maxlength: '8000' });
-    var list = h('ol', { class: 'notes' });
+    var body = h('textarea', { name: 'body', rows: '3', maxlength: '8000', placeholder: 'What you saw, what you did, what to do next time.' });
+    var day = h('input', { type: 'date', name: 'noted_on', value: root.cb.today(), max: root.cb.today(), required: true });
+    var checked = h('input', { type: 'checkbox', name: 'checked', checked: true });
     var form = h('form', { class: 'card stack', novalidate: true },
-      h('h2', {}, 'Add an inspection note'),
+      h('h2', {}, 'Add a note'),
+      h('label', { class: 'field' }, h('span', { class: 'field-label sr-only' }, 'Note'), body),
       field('Date', day),
-      h('div', { class: 'pair' }, field('Saw the queen?', queen), field('Saw eggs?', eggs)),
-      field('Notes', notes, 'What you saw, what you did, what to do next time.'),
+      h('label', { class: 'tick' }, checked, h('span', {}, 'I checked the hive that day')),
       h('button', { type: 'submit', class: 'btn btn-primary' }, 'Save note'),
       h('p', { class: 'form-note' })
     );
     submitter(form, function () {
-      if (!day.value) throw new Error('Pick the date of the inspection.');
-      if (!notes.value.trim() && queen.value === '' && eggs.value === '') throw new Error('Write a note, or answer one of the questions.');
-      return store.addInspection({
+      if (!day.value) throw new Error('Pick the date.');
+      if (!body.value.trim() && !checked.checked) throw new Error('Write a note first.');
+      return store.addNote({
         hive_id: hive.id,
-        inspected_on: day.value,
-        queen_seen: asAnswer(queen),
-        eggs_seen: asAnswer(eggs),
-        notes: notes.value.trim()
+        noted_on: day.value,
+        checked: checked.checked,
+        body: body.value.trim()
       }).then(function (row) {
-        hive.inspections.push(row);
-        hive.inspections.sort(function (a, b) {
-          if (a.inspected_on !== b.inspected_on) return a.inspected_on < b.inspected_on ? 1 : -1;
-          return (a.created_at || '') < (b.created_at || '') ? 1 : -1;
-        });
-        notes.value = ''; queen.value = ''; eggs.value = '';
-        drawNotes();
-        return 'Note saved.';
+        hive.notes.push(row);
+        sortNotes(hive);
+        toast('Note saved.');
+        route();
       });
     });
 
-    function drawNotes() {
-      list.replaceChildren.apply(list, hive.inspections.map(function (note) {
-        var seen = seenWords(note);
-        return h('li', { class: 'note' },
-          h('p', { class: 'note-day' }, niceDay(note.inspected_on), note.added_by ? h('span', { class: 'note-by' }, ' · ' + note.added_by) : null),
-          seen.length ? h('p', { class: 'note-seen' }, seen.join(' · ')) : null,
-          note.notes ? h('p', { class: 'note-text' }, note.notes) : null
-        );
-      }));
-      empty.hidden = hive.inspections.length > 0;
-    }
-    var empty = h('p', { class: 'lede' }, 'No notes yet. Your first one will show here.');
-    drawNotes();
-
     return [topBar(), demoBanner(), h('div', { class: 'page' },
-      h('p', { class: 'crumb' }, h('a', { href: '#/hives' }, '‹ Hives')),
+      h('p', { class: 'crumb' }, h('a', { href: '#/hives' }, '‹ Hives to check')),
       h('h1', {}, hive.name),
+      h('p', { class: 'checked-line' }, checkedWords(hive)),
+      needsChecking(hive) ? checkButton(hive, route) : null,
       h('dl', { class: 'facts' },
-        hive.location ? [h('dt', {}, 'Where'), h('dd', {}, hive.location)] : null,
-        hive.started_on ? [h('dt', {}, 'Started'), h('dd', {}, niceDay(hive.started_on))] : null,
         h('dt', {}, h('label', { for: 'hive-status' }, 'Status')),
-        h('dd', {}, status, ' ', statusNote)
+        h('dd', {}, status),
+        h('dt', {}, 'Where'),
+        h('dd', {}, h('a', { href: '#/map/' + hive.id }, 'Show on the map'))
       ),
-      hive.notes ? h('p', { class: 'hive-notes' }, hive.notes) : null,
       form,
-      h('h2', {}, 'Inspection notes'),
-      empty,
-      list
+      h('h2', {}, 'Notes'),
+      hive.notes.length
+        ? h('ol', { class: 'notes' }, hive.notes.map(function (note) {
+            return h('li', { class: 'entry' },
+              h('p', { class: 'entry-day' }, niceDay(note.noted_on),
+                note.checked ? h('span', { class: 'entry-tag' }, 'Checked') : null,
+                note.added_by ? h('span', { class: 'entry-by' }, note.added_by) : null),
+              note.body ? h('p', { class: 'entry-text' }, note.body) : null
+            );
+          }))
+        : h('p', { class: 'lede' }, 'No notes yet. Your first one will show here.')
     )];
+  }
+
+  // ---------- hive map ----------
+  var leafletLoading = null;
+  var liveMap = null;   // the Leaflet map while the map screen is up
+  var mapView = null;   // where she left the map, for this visit only
+
+  function loadLeaflet() {
+    if (root.L) return Promise.resolve(root.L);
+    if (leafletLoading) return leafletLoading;
+    leafletLoading = new Promise(function (resolve, reject) {
+      var failed = function () {
+        leafletLoading = null;
+        reject(new Error('The map could not load. Check your connection and try again.'));
+      };
+      var css = h('link', { rel: 'stylesheet', href: LEAFLET + 'leaflet.css', integrity: LEAFLET_CSS, crossorigin: 'anonymous' });
+      var js = h('script', { src: LEAFLET + 'leaflet.js', integrity: LEAFLET_JS, crossorigin: 'anonymous' });
+      js.onload = function () { if (root.L) resolve(root.L); else failed(); };
+      js.onerror = failed;
+      doc.head.appendChild(css);
+      doc.head.appendChild(js);
+    });
+    return leafletLoading;
+  }
+  function closeMap() {
+    if (!liveMap) return;
+    try { mapView = { center: liveMap.getCenter(), zoom: liveMap.getZoom() }; } catch (e) { /* not drawn yet */ }
+    liveMap.remove();
+    liveMap = null;
+  }
+
+  // Where the phone is. Asked for only when she presses a button for it.
+  function locate() {
+    return new Promise(function (resolve, reject) {
+      if (!root.navigator.geolocation) { reject(new Error('This device cannot share its location. Tap the map instead.')); return; }
+      root.navigator.geolocation.getCurrentPosition(function (found) {
+        resolve({ lat: found.coords.latitude, lng: found.coords.longitude });
+      }, function (error) {
+        reject(new Error(error.code === 1
+          ? 'Location is switched off for this site. Allow it in your browser, or tap the map instead.'
+          : 'Could not find where you are. Tap the map instead.'));
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    });
+  }
+  function six(number) { return Math.round(number * 1e6) / 1e6; }
+
+  function mapScreen(focusId) {
+    var holder = h('div', { class: 'map' }, h('p', { class: 'portal-loading' }, 'Loading the map…'));
+    var tools = h('div', { class: 'row map-tools', hidden: true });   // always in the same place, under the map
+    var sheet = h('div', { class: 'sheet card' });
+    // The map takes whatever height the panel under it leaves, so the page itself never scrolls
+    // and a finger on the map always moves the map.
+    show([topBar(), demoBanner(), h('div', { class: 'page page-map' },
+      h('div', { class: 'map-head' }, h('a', { href: '#/' }, '‹ Home'), h('h1', {}, 'Hive map')),
+      holder,
+      h('div', { class: 'map-panel' }, tools, sheet)
+    )], 'map');
+
+    loadLeaflet().then(function (L) {
+      if (!holder.isConnected) return;   // she has already gone to another screen
+      fill(holder, []);
+      draw(L);
+    }, function (error) {
+      fill(holder, h('p', { class: 'portal-loading' }, reason(error)));
+      fill(sheet, h('a', { class: 'btn', href: '#/hives' }, 'Open the list instead'));
+    });
+
+    function draw(L) {
+      var map = L.map(holder, { zoomControl: true });
+      liveMap = map;
+      map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+      fill(tools, [
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: startAdding }, 'Add a hive'),
+        h('button', { type: 'button', class: 'btn', onclick: findMe }, 'Find me')
+      ]);
+      L.tileLayer(TILES, {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      var markers = {};
+      var picked = null;     // the hive whose card is showing
+      var draft = null;      // the marker for a hive being added
+      var moving = null;     // { hive, from } while a hive is being moved
+      var me = null;         // the dot for where she is
+      var mode = 'idle';     // 'idle' | 'adding' | 'moving'
+      var ready = false;     // true once the map has its first view
+
+      function pin(hive, isPicked) {
+        return L.divIcon({
+          className: 'pin-wrap',
+          iconSize: [0, 0],
+          html: h('div', { class: 'pin pin-' + hive.status + (isPicked ? ' is-picked' : '') },
+            h('span', { class: 'pin-dot' }), h('span', { class: 'pin-name' }, hive.name))
+        });
+      }
+      function redrawPin(hive) {
+        if (markers[hive.id]) markers[hive.id].setIcon(pin(hive, picked === hive));
+      }
+      function addMarker(hive) {
+        var marker = L.marker([hive.lat, hive.lng], { icon: pin(hive, false), keyboard: true, title: hive.name, alt: hive.name });
+        marker.on('click', function () { if (mode === 'idle') pick(hive); });
+        marker.addTo(map);
+        markers[hive.id] = marker;
+      }
+      function pick(hive) {
+        var before = picked;
+        picked = hive;
+        if (before) redrawPin(before);
+        if (hive) redrawPin(hive);
+        drawSheet();
+      }
+
+      // --- what the card under the map says, by what she is doing ---
+      function drawSheet() {
+        tools.hidden = mode !== 'idle';
+        if (mode === 'adding') fill(sheet, addingCard());
+        else if (mode === 'moving') fill(sheet, movingCard());
+        else if (picked) fill(sheet, pickedCard(picked));
+        else fill(sheet, h('p', { class: 'sheet-hint' }, hives.length ? 'Tap a hive to see it.' : 'No hives yet. Add your first one.'));
+        settle();
+      }
+      // The panel has just changed height, so the map has too. Tell the map, without sliding what
+      // she is looking at, then make sure the marker she is working with is still in view.
+      function settle() {
+        root.requestAnimationFrame(function () {
+          if (liveMap !== map || !ready) return;
+          map.invalidateSize({ pan: false });
+          var keep = draft ? draft.getLatLng() : moving ? markers[moving.hive.id].getLatLng() : picked ? markers[picked.id].getLatLng() : null;
+          if (keep) map.panInside(keep, { padding: [56, 56] });
+        });
+      }
+
+      function pickedCard(hive) {
+        return [
+          h('div', { class: 'hive-top' }, h('h2', { class: 'sheet-title' }, hive.name), statusPill(hive.status)),
+          h('p', { class: 'sheet-hint' }, checkedWords(hive)),
+          needsChecking(hive) ? checkButton(hive, drawSheet) : null,
+          h('div', { class: 'row' },
+            h('a', { class: 'btn', href: '#/hives/' + hive.id }, 'Notes'),
+            h('button', { type: 'button', class: 'btn', onclick: function () { startMoving(hive); } }, 'Move'),
+            h('button', { type: 'button', class: 'btn', onclick: function () { pick(null); } }, 'Close'))
+        ];
+      }
+
+      // --- adding a hive ---
+      function startAdding() {
+        pick(null);
+        mode = 'adding';
+        holder.classList.add('is-placing');
+        drawSheet();
+      }
+      function placeDraft(latlng) {
+        if (draft) { draft.setLatLng(latlng); return; }
+        draft = L.marker(latlng, {
+          draggable: true,
+          icon: L.divIcon({ className: 'pin-wrap', iconSize: [0, 0], html: h('div', { class: 'pin pin-draft' }, h('span', { class: 'pin-dot' })) })
+        }).addTo(map);
+        drawSheet();
+      }
+      function stopAdding() {
+        if (draft) { draft.remove(); draft = null; }
+        mode = 'idle';
+        holder.classList.remove('is-placing');
+        drawSheet();
+      }
+      function useMyLocation(button) {
+        button.disabled = true;
+        locate().then(function (at) {
+          if (mode !== 'adding') return;
+          map.setView([at.lat, at.lng], Math.max(map.getZoom(), 18));
+          placeDraft(L.latLng(at.lat, at.lng));
+        }, function (error) { toast(reason(error), true); }).then(function () { button.disabled = false; });
+      }
+      function addingCard() {
+        var here = h('button', { type: 'button', class: 'btn', onclick: function () { useMyLocation(here); } }, 'Use where I am');
+        var cancel = h('button', { type: 'button', class: 'btn', onclick: stopAdding }, 'Cancel');
+        if (!draft) {
+          return [
+            h('h2', { class: 'sheet-title' }, 'Add a hive'),
+            h('p', { class: 'sheet-hint' }, 'Tap the map where the hive is.'),
+            h('div', { class: 'row' }, here, cancel)
+          ];
+        }
+        var name = h('input', { type: 'text', name: 'name', maxlength: '80', required: true, autocomplete: 'off' });
+        var form = h('form', { class: 'stack', novalidate: true },
+          h('h2', { class: 'sheet-title' }, 'Add a hive'),
+          h('p', { class: 'sheet-hint' }, 'Drag the marker, or tap the map again, until it is in the right spot.'),
+          field('Name', name, 'Whatever you call this colony.'),
+          h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn btn-primary' }, 'Save hive'), here, cancel),
+          h('p', { class: 'form-note' })
+        );
+        submitter(form, function () {
+          if (!name.value.trim()) throw new Error('Give the hive a name.');
+          var at = draft.getLatLng();
+          return store.addHive({ name: name.value.trim(), lat: six(at.lat), lng: six(at.lng), status: 'active' }).then(function (row) {
+            row.notes = row.notes || [];
+            hives.push(row);
+            hives.sort(function (a, b) { return a.name.localeCompare(b.name); });
+            addMarker(row);
+            stopAdding();
+            pick(row);
+            toast(row.name + ' is on the map.');
+          });
+        });
+        return form;
+      }
+
+      // --- moving a hive ---
+      function startMoving(hive) {
+        mode = 'moving';
+        moving = { hive: hive, from: markers[hive.id].getLatLng() };
+        markers[hive.id].dragging.enable();
+        holder.classList.add('is-placing');
+        drawSheet();
+      }
+      function stopMoving(keep) {
+        var marker = markers[moving.hive.id];
+        marker.dragging.disable();
+        if (!keep) marker.setLatLng(moving.from);
+        moving = null;
+        mode = 'idle';
+        holder.classList.remove('is-placing');
+        drawSheet();
+      }
+      function movingCard() {
+        var hive = moving.hive;
+        var save = h('button', { type: 'button', class: 'btn btn-primary', onclick: function () {
+          var at = markers[hive.id].getLatLng();
+          save.disabled = true;
+          store.changeHive(hive.id, { lat: six(at.lat), lng: six(at.lng) }).then(function () {
+            hive.lat = six(at.lat);
+            hive.lng = six(at.lng);
+            stopMoving(true);
+            toast(hive.name + ' moved.');
+          }, function (error) {
+            save.disabled = false;
+            toast(reason(error), true);
+          });
+        } }, 'Save spot');
+        return [
+          h('h2', { class: 'sheet-title' }, 'Move ' + hive.name),
+          h('p', { class: 'sheet-hint' }, 'Drag its marker, or tap the map, to where it is now.'),
+          h('div', { class: 'row' }, save, h('button', { type: 'button', class: 'btn', onclick: function () { stopMoving(false); } }, 'Cancel'))
+        ];
+      }
+
+      // --- where she is ---
+      function findMe(event) {
+        var button = event.currentTarget;
+        button.disabled = true;
+        locate().then(function (at) {
+          if (!liveMap) return;
+          if (me) me.setLatLng([at.lat, at.lng]);
+          else me = L.circleMarker([at.lat, at.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1, interactive: false }).addTo(map);
+          map.setView([at.lat, at.lng], Math.max(map.getZoom(), 17));
+        }, function (error) { toast(reason(error), true); }).then(function () { button.disabled = false; });
+      }
+
+      map.on('click', function (event) {
+        if (mode === 'adding') placeDraft(event.latlng);
+        else if (mode === 'moving') markers[moving.hive.id].setLatLng(event.latlng);
+        else if (picked) pick(null);
+      });
+
+      hives.forEach(addMarker);
+      // The panel is drawn first, so the map knows its real height before it chooses a view.
+      var focus = focusId ? hiveById(focusId) : null;
+      if (focus) pick(focus); else drawSheet();
+      if (focus) map.setView([focus.lat, focus.lng], 18);
+      else if (mapView) map.setView(mapView.center, mapView.zoom);
+      else if (hives.length) map.fitBounds(L.latLngBounds(hives.map(function (x) { return [x.lat, x.lng]; })), { padding: [48, 48], maxZoom: 17 });
+      else map.setView(START.center, START.zoom);
+      ready = true;
+    }
   }
 
   // ---------- which screen ----------
@@ -389,15 +695,16 @@
 
   function route() {
     if (!who || !who.signedIn) return;
-    var path = /^#\/hives(?:\/([\w-]+))?$/.exec(root.location.hash);
+    var path = /^#\/(map|hives)(?:\/([\w-]+))?$/.exec(root.location.hash);
     if (!path || who.records !== 'on') { show(homeScreen()); return; }
     if (!hives) {
       show([topBar(), h('p', { class: 'portal-loading' }, 'Fetching your hives…')]);
       store.hives().then(function (rows) { hives = rows; route(); }, function (error) { show(problemScreen(error)); });
       return;
     }
-    if (!path[1]) { show(hivesScreen()); return; }
-    var hive = hives.filter(function (x) { return x.id === path[1]; })[0];
+    if (path[1] === 'map') { mapScreen(path[2]); return; }
+    if (!path[2]) { show(listScreen()); return; }
+    var hive = hiveById(path[2]);
     if (hive) show(hiveScreen(hive)); else root.location.hash = '#/hives';
   }
 

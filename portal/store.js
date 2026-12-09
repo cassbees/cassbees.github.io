@@ -1,7 +1,11 @@
 // Who is signed in, and where the bee records are kept. The only file that talks to storage.
 // Two stores with the same calls, each returning a promise:
-//   cloud: the shared Supabase project through window.cb.sb (cb_members, cb_hives, cb_inspections)
+//   cloud: the shared Supabase project through window.cb.sb (cb_members, cb_hives, cb_hive_notes)
 //   local: this browser only, for trying the tools with examples (add ?demo=1 to the address).
+//
+// A hive is { id, name, lat, lng, status, notes: [...] } and a note is
+// { id, hive_id, noted_on: 'YYYY-MM-DD', checked, body, added_by }, newest first.
+// "Last checked" is not stored: it is the newest note with checked = true.
 (function (root) {
   'use strict';
 
@@ -11,47 +15,58 @@
   // Where a sign-in link brings her back to: this page, without any ?query or #hash.
   var HERE = root.location.origin + root.location.pathname;
 
-  function today() {
-    var d = new Date();
+  function ymd(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
+  function today() { return ymd(new Date()); }
   function daysAgo(n) {
     var d = new Date();
     d.setDate(d.getDate() - n);
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return ymd(d);
   }
   function newId() {
     if (root.crypto && root.crypto.randomUUID) return root.crypto.randomUUID();
     return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   }
-  // Newest inspection first; two on the same day keep the later-written one on top.
+  // Newest first; two on the same day keep the later-written one on top.
   function sortNotes(list) {
     return (list || []).slice().sort(function (a, b) {
-      if (a.inspected_on !== b.inspected_on) return a.inspected_on < b.inspected_on ? 1 : -1;
+      if (a.noted_on !== b.noted_on) return a.noted_on < b.noted_on ? 1 : -1;
       return (a.created_at || '') < (b.created_at || '') ? 1 : -1;
     });
   }
   function shape(hive) {
-    hive.inspections = sortNotes(hive.cb_inspections || hive.inspections);
-    delete hive.cb_inspections;
+    hive.notes = sortNotes(hive.cb_hive_notes || hive.notes);
+    delete hive.cb_hive_notes;
     return hive;
   }
 
   // ---------- local (try-it mode) ----------
-  var KEY = 'cb_portal_demo_v1';
+  var KEY = 'cb_portal_demo_v2';
   var memory = null;
 
+  // Made-up hives. They sit in Zilker Park, a public park in Austin, so that nothing in this
+  // public file points at a real hive. Real positions live only in the database.
   function examples() {
-    var a = newId(), b = newId(), c = newId();
+    var now = new Date().toISOString();
+    function hive(name, lat, lng, status, notes) {
+      var id = newId();
+      return { id: id, name: name, lat: lat, lng: lng, status: status, created_at: now, added_by: 'Cassie',
+        notes: notes.map(function (n) { return { id: newId(), hive_id: id, noted_on: daysAgo(n[0]), checked: n[1], body: n[2], added_by: 'Cassie', created_at: now }; }) };
+    }
     return [
-      { id: a, name: 'Clover', location: 'Back fence, home yard', status: 'active', started_on: daysAgo(400), notes: 'Caught as a swarm from an oak in Buda.', created_at: new Date().toISOString(), added_by: 'Cassie', inspections: [
-        { id: newId(), hive_id: a, inspected_on: daysAgo(3), queen_seen: true, eggs_seen: true, notes: 'Calm. Two frames of capped honey, good brood pattern.', added_by: 'Cassie', created_at: new Date().toISOString() },
-        { id: newId(), hive_id: a, inspected_on: daysAgo(24), queen_seen: false, eggs_seen: true, notes: 'Did not find her but fresh eggs. Added a super.', added_by: 'Cassie', created_at: new Date().toISOString() }
-      ] },
-      { id: b, name: 'Juniper', location: 'Lease site, Wimberley', status: 'weak', started_on: daysAgo(90), notes: '', created_at: new Date().toISOString(), added_by: 'Cassie', inspections: [
-        { id: newId(), hive_id: b, inspected_on: daysAgo(10), queen_seen: null, eggs_seen: false, notes: 'Small cluster, feeding 1:1 syrup. Check again next week.', added_by: 'Cassie', created_at: new Date().toISOString() }
-      ] },
-      { id: c, name: 'Marigold', location: 'Home yard', status: 'active', started_on: null, notes: '', created_at: new Date().toISOString(), added_by: 'Cassie', inspections: [] }
+      hive('Clover', 30.26690, -97.77290, 'active', [
+        [3, true, 'Calm. Two frames of capped honey, good brood pattern.'],
+        [24, true, 'Did not find the queen but fresh eggs. Added a super.']
+      ]),
+      hive('Juniper', 30.26915, -97.76850, 'weak', [
+        [19, true, 'Small cluster. Feeding 1:1 syrup.'],
+        [12, false, 'Ordered a new queen for this one.']
+      ]),
+      hive('Marigold', 30.26480, -97.77060, 'active', [
+        [41, true, '']
+      ]),
+      hive('Thistle', 30.26760, -97.76600, 'active', [])
     ];
   }
   function read() {
@@ -78,19 +93,19 @@
     onAuthChange: function () {},
     hives: function () { return Promise.resolve(copy(read().hives).map(shape)); },
     addHive: function (hive) {
-      var row = Object.assign({ id: newId(), created_at: new Date().toISOString(), added_by: 'Cassie', inspections: [] }, hive);
+      var row = Object.assign({ id: newId(), created_at: new Date().toISOString(), added_by: 'Cassie', notes: [] }, hive);
       read().hives.push(row);
       write();
       return Promise.resolve(copy(row));
     },
-    setHiveStatus: function (id, status) {
-      read().hives.forEach(function (x) { if (x.id === id) x.status = status; });
+    changeHive: function (id, changes) {
+      read().hives.forEach(function (x) { if (x.id === id) Object.assign(x, changes); });
       write();
       return Promise.resolve();
     },
-    addInspection: function (note) {
+    addNote: function (note) {
       var row = Object.assign({ id: newId(), created_at: new Date().toISOString(), added_by: 'Cassie' }, note);
-      read().hives.forEach(function (x) { if (x.id === note.hive_id) x.inspections.push(row); });
+      read().hives.forEach(function (x) { if (x.id === note.hive_id) x.notes.push(row); });
       write();
       return Promise.resolve(copy(row));
     }
@@ -168,24 +183,27 @@
     hives: async function () {
       needsClient();
       var rows = check(await sb.from('cb_hives')
-        .select('id, name, location, status, started_on, notes, created_at, added_by, cb_inspections (id, hive_id, inspected_on, queen_seen, eggs_seen, notes, added_by, created_at)')
+        .select('id, name, lat, lng, status, created_at, added_by, cb_hive_notes (id, hive_id, noted_on, checked, body, added_by, created_at)')
         .order('name'));
       return rows.map(shape);
     },
 
+    // { name, lat, lng, status }
     addHive: async function (hive) {
       needsClient();
-      return check(await sb.from('cb_hives').insert(hive).select().single());
+      return check(await sb.from('cb_hives').insert(hive).select('id, name, lat, lng, status, created_at, added_by').single());
     },
 
-    setHiveStatus: async function (id, status) {
+    // Any of { name, lat, lng, status }
+    changeHive: async function (id, changes) {
       needsClient();
-      check(await sb.from('cb_hives').update({ status: status }).eq('id', id).select('id').single());
+      check(await sb.from('cb_hives').update(changes).eq('id', id).select('id').single());
     },
 
-    addInspection: async function (note) {
+    // { hive_id, noted_on, checked, body }
+    addNote: async function (note) {
       needsClient();
-      return check(await sb.from('cb_inspections').insert(note).select().single());
+      return check(await sb.from('cb_hive_notes').insert(note).select('id, hive_id, noted_on, checked, body, added_by, created_at').single());
     }
   };
 
