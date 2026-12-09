@@ -1,23 +1,29 @@
-/* Bee portal. Mobile-first, in the site's colours. The values are copied from ../styles.css
-   rather than read from it: the portal does not load that file, so the two cannot collide. */
+/* Bee portal. Mobile-first, in the homepage's cream, honey and dusk. The values are copied from
+   ../styles.css rather than read from it: the portal does not load that file, so a change to
+   the public site can never restyle or break the sign-in. */
 
 .portal-body {
-  --p-bg: #ffdc2e;
-  --p-surface: #fffef2;
-  --p-text: #1f1a12;
-  --p-muted: #453d2a;
-  --p-accent: #8a5e06;
-  --p-border: #b8941a;
-  --p-soft: #fff59a;
-  --p-radius: 12px;
-  --p-shadow: 0 8px 24px rgba(31, 26, 18, 0.12);
+  --p-bg: #fbf5e7;
+  --p-surface: #fffdf7;
+  --p-text: #231a0f;
+  --p-muted: #5c4e3a;
+  --p-accent: #8a5206;
+  --p-border: #cdb67a;
+  --p-line: #e8dcc0;
+  --p-soft: #fde7a3;
+  --p-honey: #f4b41a;
+  --p-dusk: #261b10;
+  --p-radius: 16px;
+  --p-shadow: 0 1px 2px rgba(35, 26, 15, 0.06), 0 10px 28px rgba(35, 26, 15, 0.09);
   --p-good: #1d5c2b;
   --p-bad: #a32012;
+  --p-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--p-bg);
+  /* Honey light at the top, fading into cream, as on the homepage's header. */
+  background: linear-gradient(180deg, var(--p-soft) 0, var(--p-bg) 13rem) no-repeat, var(--p-bg);
   color: var(--p-text);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.0625rem;
@@ -53,18 +59,20 @@
 
 .portal h1 {
   margin: 0 0 0.5rem;
-  font-size: clamp(1.6rem, 6vw, 2rem);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-family: var(--p-display);
+  font-size: clamp(1.75rem, 7vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .portal h1:focus { outline: none; }
 .portal h2 {
   margin: 1.75rem 0 0.75rem;
-  font-size: 1.2rem;
+  font-family: var(--p-display);
+  font-size: 1.35rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 .portal .card h2 { margin-top: 0; }
 .portal p { margin: 0 0 1rem; }
@@ -84,7 +92,7 @@
 /* ---------- shared pieces ---------- */
 .card {
   background: var(--p-surface);
-  border: 1px solid var(--p-border);
+  border: 1px solid var(--p-line);
   border-radius: var(--p-radius);
   box-shadow: var(--p-shadow);
   padding: 1.25rem;
@@ -108,13 +116,13 @@
   color: var(--p-text);
   background: #fff;
   border: 1.5px solid var(--p-border);
-  border-radius: 10px;
+  border-radius: 12px;
   appearance: none;
   -webkit-appearance: none;
 }
 .portal select {
   padding-right: 2.25rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231f1a12' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23231a0f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.8rem center;
   background-size: 0.75rem;
@@ -126,41 +134,104 @@
 .portal a:focus-visible,
 .portal button:focus-visible,
 .portal summary:focus-visible {
-  outline: 3px solid var(--p-text);
+  outline: 3px solid var(--p-accent);
   outline-offset: 2px;
 }
 
+/* Buttons are little straw hives (skeps), as on the homepage: banded sides, a domed top and an
+   entrance hole. Honey for the main press on a screen, pale straw for the rest. */
 .btn {
-  display: inline-flex;
+  --band: #fdf0c9;
+  --band-line: #e6cd8c;
+  --glow: #fffbea;
+  position: relative;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  min-height: 3rem;
-  padding: 0.65rem 1.1rem;
+  /* A hive, not a loaf: on its own line it keeps a hive's width and sits in the middle. */
+  width: min(100%, 17rem);
+  margin-inline: auto;
+  min-height: 3.4rem;
+  padding: 0.65rem 1.1rem 1rem;
   font: inherit;
   font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
   color: var(--p-text);
-  background: var(--p-surface);
-  border: 1.5px solid var(--p-text);
-  border-radius: 999px;
+  /* A soft halo so the words stay readable over the bands */
+  text-shadow: 0 0 2px var(--glow), 0 0 6px var(--glow), 0 0 12px var(--glow);
+  border: 2px solid var(--p-text);
+  border-radius: 1.6rem 1.6rem 0.45rem 0.45rem;
+  background-color: var(--band);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, transparent 38%, transparent 62%, rgba(60, 40, 12, 0.14) 100%),
+    repeating-linear-gradient(180deg, var(--band) 0 7px, var(--band-line) 7px 9px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 3px 0 rgba(35, 26, 15, 0.2);
   text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
 }
-.btn:hover { background: var(--p-soft); }
+/* The hive's entrance hole */
+.btn::before {
+  content: "";
+  position: absolute;
+  bottom: 0.3rem;
+  left: 50%;
+  width: 0.6rem;
+  height: 0.4rem;
+  transform: translateX(-50%);
+  background: var(--p-text);
+  border-radius: 50% 50% 45% 45%;
+  pointer-events: none;
+}
+.btn:hover { filter: brightness(1.05) saturate(1.05); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 1px 0 rgba(35, 26, 15, 0.2); }
 .btn:disabled { opacity: 0.55; cursor: progress; }
-.btn-primary { color: #fff; background: var(--p-text); }
-.btn-primary:hover { background: #3a3122; }
-.btn-quiet { margin-top: 0.75rem; background: transparent; border-color: transparent; text-decoration: underline; font-weight: 600; }
-.btn-quiet:hover { background: rgba(255, 255, 255, 0.4); }
+.btn-primary { --band: #f8c94c; --band-line: #dc9f12; --glow: #ffe9a6; }
 .portal a.btn { color: var(--p-text); }
-.btn-small { width: auto; min-height: 2.5rem; padding: 0.35rem 0.9rem; font-size: 0.9375rem; }
+.btn-small {
+  width: auto;
+  margin-inline: 0;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.95rem 0.85rem;
+  font-size: 0.9375rem;
+  border-radius: 1.25rem 1.25rem 0.4rem 0.4rem;
+}
+.btn-small::before { bottom: 0.26rem; width: 0.5rem; height: 0.32rem; }
+
+/* Presses that are not hives: plain words, the bar's small button, Google's own button, and
+   the "done" state of Checked today. */
+.btn-quiet,
+.bar .btn,
+.btn-google,
+.btn.is-done {
+  padding: 0.65rem 1.1rem;
+  min-height: 3rem;
+  text-shadow: none;
+  background-image: none;
+  box-shadow: none;
+  border-radius: 999px;
+}
+.btn-quiet::before,
+.bar .btn::before,
+.btn-google::before,
+.btn.is-done::before { content: none; }
+.btn-quiet:active,
+.bar .btn:active,
+.btn-google:active { transform: none; box-shadow: none; }
+.btn-quiet,
+.btn-google { width: 100%; }
+.btn-quiet { margin-top: 0.75rem; background-color: transparent; border-color: transparent; text-decoration: underline; font-weight: 600; }
+.btn-quiet:hover { background-color: rgba(255, 255, 255, 0.5); filter: none; }
+.bar .btn { min-height: 2.5rem; padding: 0.35rem 0.9rem; font-size: 0.9375rem; font-weight: 600; background-color: rgba(255, 253, 247, 0.7); border: 1.5px solid var(--p-border); }
 .btn.is-done,
-.btn.is-done:disabled { opacity: 1; cursor: default; color: var(--p-good); background: #e7f4e4; border-color: var(--p-good); }
+.btn.is-done:disabled { opacity: 1; cursor: default; color: var(--p-good); background-color: #e7f4e4; border: 1.5px solid var(--p-good); }
+.btn-small.is-done { min-height: 2.5rem; padding: 0.35rem 0.9rem; }
 
 /* A row of buttons that share the width and wrap when they must. */
 .row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.row > .btn { flex: 1 1 5.5rem; width: auto; padding-inline: 0.7rem; white-space: nowrap; }
+.row > .btn { flex: 1 1 5.5rem; width: auto; margin-inline: 0; padding-inline: 0.7rem; white-space: nowrap; }
 
 .tick { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
 .portal .tick input {
@@ -184,9 +255,9 @@
   padding: 0.7rem 1.1rem;
   font-weight: 600;
   color: #fff;
-  background: var(--p-text);
-  border-radius: 12px;
-  box-shadow: var(--p-shadow);
+  background: var(--p-dusk);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(35, 26, 15, 0.3);
   transform: translate(-50%, -1rem);
   opacity: 0;
   visibility: hidden;
@@ -210,12 +281,12 @@
 .signin-google { margin-top: 1.5rem; }
 .signin-google .form-note { margin-top: 0.5rem; }
 /* Google's own look for this button: white, dark text, its mark in colour on the left. */
-.btn-google { gap: 0.65rem; color: #1f1f1f; background: #fff; border-color: #747775; }
-.btn-google:hover { background: #f2f2f2; }
+.btn-google { gap: 0.65rem; color: #1f1f1f; background-color: #fff; border: 1px solid #747775; }
+.btn-google:hover { background-color: #f2f2f2; filter: none; }
 .btn-google img { flex: none; width: 18px; height: 18px; }
 .signin .or { display: flex; align-items: center; gap: 0.75rem; margin: 0.9rem 0; font-size: 0.9375rem; font-weight: 600; color: var(--p-muted); }
 .signin .or::before, .signin .or::after { content: ""; flex: 1; border-top: 1.5px solid rgba(43, 36, 24, 0.25); }
-.signin-bee { display: block; width: 72px; height: 72px; margin: 0 auto 0.75rem; }
+.signin-bee { display: block; width: 84px; height: 84px; margin: 0 auto 0.5rem; }
 .signin .fineprint { margin-top: 1.5rem; }
 
 /* ---------- signed in ---------- */
@@ -225,56 +296,171 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: calc(0.75rem + env(safe-area-inset-top)) 0 0.75rem;
-  margin-bottom: 1.25rem;
-  border-bottom: 1px solid var(--p-border);
+  margin-bottom: 1rem;
 }
 .portal .bar-home {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  font-weight: 800;
+  font-family: var(--p-display);
+  font-size: 1.2rem;
+  font-weight: 700;
   color: var(--p-text);
   text-decoration: none;
 }
-.bar-home img { width: 28px; height: 28px; }
+.portal .bar-home { white-space: nowrap; }
+.bar-home img { width: 34px; height: 34px; }
 
 .banner {
   padding: 0.65rem 0.9rem;
   font-size: 0.9375rem;
   background: var(--p-surface);
-  border: 1.5px dashed var(--p-text);
-  border-radius: 10px;
+  border: 1.5px dashed var(--p-border);
+  border-radius: 12px;
 }
 
 .crumb { margin-bottom: 0.5rem; }
 .portal .crumb a { display: inline-block; padding: 0.4rem 0; font-weight: 600; text-decoration: none; }
 
-.tools,
+.tiles,
 .hives,
 .notes { list-style: none; margin: 0; padding: 0; }
-.tools > li + li,
 .hives > li + li { margin-top: 0.75rem; }
 
-.portal .tool a,
-.tool.is-off,
 .hive-row {
   display: block;
   padding: 1rem 1.1rem;
   color: var(--p-text);
-  text-decoration: none;
   background: var(--p-surface);
-  border: 1px solid var(--p-border);
+  border: 1px solid var(--p-line);
   border-radius: var(--p-radius);
   box-shadow: var(--p-shadow);
 }
-.portal .tool a:hover { background: #fff; border-color: var(--p-text); }
-.tool.is-off { box-shadow: none; border-style: dashed; background: transparent; color: var(--p-muted); }
-.tool-title { display: block; font-size: 1.15rem; font-weight: 800; }
-.tool a .tool-title::after { content: " ›"; }
-.tool-text { display: block; margin-top: 0.15rem; color: var(--p-muted); }
 
-.account { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--p-border); }
+/* ---------- home: three pictures to press ---------- */
+/* Each choice shows what is behind it (her hives on a little map, the hives waiting longest,
+   her label) and carries only its name in words. */
+.portal .home-hello { margin-bottom: 0.85rem; }
+.tiles { display: grid; gap: 0.8rem; }
+.portal .tile {
+  display: block;
+  overflow: hidden;
+  color: var(--p-text);
+  text-decoration: none;
+  background: var(--p-surface);
+  border: 1.5px solid var(--p-border);
+  border-radius: 22px;
+  box-shadow: var(--p-shadow);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+.portal a.tile:hover { border-color: var(--p-text); }
+.portal a.tile:active { transform: scale(0.985); }
+.tile.is-off { opacity: 0.6; }
+.tile-art { display: block; position: relative; overflow: hidden; aspect-ratio: 320 / 112; border-bottom: 1.5px solid var(--p-line); }
+.tile-foot { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem 0.55rem 1rem; }
+.tile-title { flex: 1 1 auto; font-family: var(--p-display); font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
+.tile-fact { flex: none; font-size: 0.9375rem; font-weight: 600; color: var(--p-muted); white-space: nowrap; }
+/* A honeycomb cell with an arrow: "press me" */
+.tile-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.25rem;
+  padding-bottom: 0.15rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--p-honey);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+/* The little map: a drawn ground, with her hives placed as they sit beside one another. */
+.mini-map { display: block; width: 100%; height: 100%; }
+.mm-land { fill: #edf0d6; }
+.mm-park { fill: #d6e4b4; }
+.mm-water { fill: none; stroke: #b5d9e8; stroke-width: 15; stroke-linecap: round; }
+.mm-road { fill: none; stroke: #fffdf7; stroke-width: 6; stroke-linecap: round; }
+.mm-lane { fill: none; stroke: #fffdf7; stroke-width: 3; stroke-linecap: round; }
+.mm-pin path { fill: var(--p-good); stroke: #fff; stroke-width: 2; paint-order: stroke; filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.35)); }
+.mm-pin circle { fill: #fff; }
+.mm-pin.is-weak path { fill: #d98200; }
+.mm-pin.is-queenless path { fill: var(--p-bad); }
+.mm-pin.is-lost path,
+.mm-pin.is-retired path { fill: #8b8472; }
+.mm-pin.is-new path { fill: var(--p-honey); stroke: var(--p-text); stroke-dasharray: 3 2.5; }
+.mm-pin.is-new text { fill: var(--p-text); font: 800 15px/1 system-ui, sans-serif; text-anchor: middle; }
+.mini-map.is-waiting .mm-pin { opacity: 0; }
+
+/* The hives waiting longest, as bars: the longer the bar, the longer since a check. */
+.tile-check .tile-art { aspect-ratio: auto; min-height: 7.4rem; }
+.mini-check {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 7.4rem;
+  padding: 0.55rem 0.8rem;
+  background: #fff4cf;
+}
+.mc-row {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 1.85rem;
+  padding: 0 0.75rem;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+}
+.mc-row::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--p-honey); border-radius: 999px; }
+.mc-row.is-never::before { background: #f3ad90; }
+.mc-row.is-today::before { background: #bfe0b4; }
+.mc-row.is-ghost { background: rgba(255, 255, 255, 0.55); }
+.mc-row.is-ghost::before { background: rgba(244, 180, 26, 0.35); }
+.mc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-days { flex: none; font-size: 0.875rem; font-weight: 600; }
+.mc-none { margin: 0; text-align: center; font-weight: 700; color: var(--p-muted); }
+
+/* Her label, on a jar and as a strip of tape, on the homepage's dusk honeycomb. */
+.mini-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 0.75rem;
+  background-color: var(--p-dusk);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48.5' height='84' viewBox='0 0 24.25 42'%3E%3Cpath fill='none' stroke='%23f4b41a' stroke-opacity='.13' d='M12.12 0L24.25 7V21L12.12 28L0 21V7ZM12.12 28V42'/%3E%3C/svg%3E");
+}
+.mini-jar { flex: none; width: 3.6rem; height: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
+.mini-tape {
+  display: block;
+  padding: 0.5rem 0.8rem;
+  font-family: "Marker Felt", "Chalkboard SE", "Comic Sans MS", ui-rounded, sans-serif;
+  font-weight: 700;
+  line-height: 1.18;
+  text-align: center;
+  white-space: nowrap;
+  color: #14100a;
+  background: #ffd400;
+  border-radius: 3px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transform: rotate(-2.5deg);
+}
+.mini-tape span { display: block; }
+.mt-1 { font-size: clamp(0.85rem, 4.4vw, 1.08rem); }
+.mt-2 { font-size: clamp(0.78rem, 3.9vw, 0.95rem); }
+.mt-3 { font-size: clamp(0.62rem, 3vw, 0.75rem); }
+
+.account { margin-top: 2rem; padding-top: 1.1rem; border-top: 1px solid var(--p-line); }
 .account summary { font-weight: 700; cursor: pointer; padding: 0.35rem 0; }
 .account details[open] summary { margin-bottom: 1rem; }
 
@@ -285,9 +471,9 @@
 .portal .hive { flex: 1 1 auto; min-width: 0; padding: 0.4rem 0; color: var(--p-text); text-decoration: none; }
 .hive-row > .btn { flex: none; }
 .hive-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.hive-name { display: block; font-size: 1.15rem; font-weight: 800; line-height: 1.25; overflow-wrap: break-word; }
+.hive-name { display: block; font-family: var(--p-display); font-size: 1.25rem; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
 .hive-last { display: block; color: var(--p-muted); font-size: 0.9375rem; }
-.after { margin-top: 1.25rem; }
+.portal .after { margin-top: 1.25rem; }
 
 .pill {
   flex: none;
@@ -318,7 +504,7 @@
 .facts dd select { width: auto; min-width: 9.5rem; }
 .facts dd a { font-weight: 600; }
 
-.entry { padding: 0.9rem 0; border-top: 1px solid var(--p-border); }
+.entry { padding: 0.9rem 0; border-top: 1px solid var(--p-line); }
 .entry p { margin: 0; }
 .entry p + p { margin-top: 0.3rem; }
 .entry-day { font-weight: 800; }
@@ -375,6 +561,8 @@
 }
 .map-panel > * + * { margin-top: 0.6rem; }
 .map-panel .card { box-shadow: none; padding: 0.9rem 1rem; }
+/* A little shorter here, so the map keeps most of the screen. */
+.map-panel .btn { min-height: 3rem; padding-top: 0.45rem; padding-bottom: 0.85rem; }
 .portal .leaflet-container { font: inherit; }
 .portal .leaflet-control-attribution { font-size: 0.75rem; }
 
@@ -413,7 +601,7 @@
   font-weight: 700;
   line-height: 1.4;
   color: var(--p-text);
-  background: rgba(255, 254, 242, 0.94);
+  background: rgba(255, 253, 247, 0.94);
   border: 1px solid var(--p-text);
   border-radius: 999px;
 }
@@ -421,6 +609,10 @@
 .pin-queenless .pin-dot { background: var(--p-bad); }
 .pin-lost .pin-dot,
 .pin-retired .pin-dot { background: #8b8472; }
-.pin-draft .pin-dot { background: var(--p-bg); border-color: var(--p-text); }
+.pin-draft .pin-dot { background: var(--p-honey); border-color: var(--p-text); }
 .pin.is-picked .pin-dot { outline: 3px solid var(--p-text); outline-offset: 1px; }
 .pin.is-picked .pin-name { color: #fff; background: var(--p-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .portal .tile { transition: none; }
+}

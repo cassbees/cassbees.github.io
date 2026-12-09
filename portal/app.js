@@ -47,6 +47,13 @@
     if (Array.isArray(kid)) kid.forEach(function (k) { add(node, k); });
     else node.appendChild(typeof kid === 'string' ? doc.createTextNode(kid) : kid);
   }
+  // The same for the small drawings on the home screen, which are SVG.
+  function draw(tag, attrs) {
+    var node = doc.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs || {}).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
   function fill(node, kids) {
     node.replaceChildren.apply(node, [].concat(kids).filter(Boolean));
   }
@@ -88,6 +95,13 @@
   }
   function needsChecking(hive) {
     return hive.status !== 'lost' && hive.status !== 'retired';
+  }
+  // Longest since checked first, never-checked before all, and hives that are gone at the end.
+  function byLongestSinceChecked(a, b) {
+    if (needsChecking(a) !== needsChecking(b)) return needsChecking(a) ? -1 : 1;
+    var da = lastChecked(a) || '', db = lastChecked(b) || '';
+    if (da !== db) return da < db ? -1 : 1;
+    return a.name.localeCompare(b.name);
   }
   function sortNotes(hive) {
     hive.notes.sort(function (a, b) {
@@ -245,9 +259,121 @@
     });
   }
 
-  function tool(href, title, text, off) {
-    if (off) return h('li', { class: 'tool is-off' }, h('span', { class: 'tool-title' }, title), h('span', { class: 'tool-text' }, off));
-    return h('li', { class: 'tool' }, h('a', { href: href }, h('span', { class: 'tool-title' }, title), h('span', { class: 'tool-text' }, text)));
+  // ---------- home: three pictures to press ----------
+  // The little map. The ground is a drawing; the pins are her hives, placed as they sit beside
+  // one another (nothing is fetched, and no position leaves the page). `list` is null while
+  // the hives are still on their way.
+  function miniMap(list) {
+    var W = 320, H = 112;
+    var art = draw('svg', { class: 'mini-map' + (list ? '' : ' is-waiting'), viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true', focusable: 'false' },
+      draw('rect', { class: 'mm-land', width: W, height: H }),
+      draw('path', { class: 'mm-park', d: 'M-10 84C28 60 74 70 100 96S118 130-10 130Z' }),
+      draw('path', { class: 'mm-park', d: 'M214-10C222 22 262 30 330 18V-10Z' }),
+      draw('path', { class: 'mm-water', d: 'M-12 28C46 8 92 54 152 40S252 52 332 74' }),
+      draw('path', { class: 'mm-road', d: 'M46-10 100 122' }),
+      draw('path', { class: 'mm-road', d: 'M-10 64 330 42' }),
+      draw('path', { class: 'mm-lane', d: 'M236-10C228 38 262 80 296 122' }),
+      draw('path', { class: 'mm-lane', d: 'M100 122C146 96 196 102 258 82' })
+    );
+    function pin(x, y, kind, plus) {
+      return draw('g', { class: 'mm-pin is-' + kind, transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' },
+        draw('path', { d: 'M0 0C-7-9-10-13-10-18A10 10 0 1 1 10-18C10-13 7-9 0 0Z' }),
+        plus ? draw('text', { x: '0', y: '-12.5' }, '+') : draw('circle', { cx: '0', cy: '-18', r: '3.6' }));
+    }
+    if (!list) return art;
+    if (!list.length) { art.appendChild(pin(W / 2, H / 2 + 15, 'new', true)); return art; }
+
+    // Flatten the positions (east-west shrinks with latitude), then fit them inside the picture.
+    var box = { left: 26, right: W - 26, top: 36, bottom: H - 10 };
+    var spots = list.map(function (hive) {
+      return { hive: hive, x: hive.lng * Math.cos(hive.lat * Math.PI / 180), y: -hive.lat };
+    });
+    var xs = spots.map(function (p) { return p.x; }), ys = spots.map(function (p) { return p.y; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var scale = Math.min(
+      maxX > minX ? (box.right - box.left) / (maxX - minX) : Infinity,
+      maxY > minY ? (box.bottom - box.top) / (maxY - minY) : Infinity);
+    if (!isFinite(scale)) scale = 0;   // one hive, or all on the same spot: the middle
+    spots.forEach(function (p) {
+      p.px = (box.left + box.right) / 2 + (p.x - (minX + maxX) / 2) * scale;
+      p.py = (box.top + box.bottom) / 2 + (p.y - (minY + maxY) / 2) * scale;
+    });
+    // Nearer ones on top; hives that are gone underneath.
+    spots.sort(function (a, b) {
+      if (needsChecking(a.hive) !== needsChecking(b.hive)) return needsChecking(a.hive) ? 1 : -1;
+      return a.py - b.py;
+    });
+    spots.forEach(function (p) { art.appendChild(pin(p.px, p.py, p.hive.status)); });
+    return art;
+  }
+
+  // The hives waiting longest, as up to three bars: the longer the bar, the longer since a check.
+  function miniCheck(list) {
+    function bar(name, days, kind, width) {
+      return h('span', { class: 'mc-row' + (kind ? ' is-' + kind : ''), style: '--w: ' + width + '%' },
+        h('span', { class: 'mc-name' }, name), h('span', { class: 'mc-days' }, days));
+    }
+    if (!list) return h('span', { class: 'mini-check' }, bar('', '', 'ghost', 92), bar('', '', 'ghost', 60), bar('', '', 'ghost', 34));
+    var waiting = list.filter(needsChecking).sort(byLongestSinceChecked).slice(0, 3);
+    if (!waiting.length) {
+      return h('span', { class: 'mini-check' }, bar('', '', 'ghost', 92), bar('', '', 'ghost', 60), bar('', '', 'ghost', 34));
+    }
+    var ages = waiting.map(function (hive) { var day = lastChecked(hive); return day ? Math.max(0, daysSince(day)) : null; });
+    var longest = Math.max.apply(null, ages.map(function (age) { return age || 0; }).concat(1));
+    return h('span', { class: 'mini-check' }, waiting.map(function (hive, i) {
+      var age = ages[i];
+      if (age === null) return bar(hive.name, 'never', 'never', 100);
+      if (age === 0) return bar(hive.name, 'today ✓', 'today', 100);
+      return bar(hive.name, age + (age === 1 ? ' day' : ' days'), '', Math.round(22 + 70 * age / longest));
+    }));
+  }
+
+  // Her label on a jar and as a strip of tape. The label page (../labels/labels.js) owns the
+  // words and the lettering; these lines only draw the picture, with the weight she last used.
+  function miniLabel() {
+    var ounces = 9.5;
+    try {
+      var saved = parseFloat(root.localStorage.getItem('cassbees.labels.ounces'));
+      if (saved > 0 && saved < 1000) ounces = Math.round(saved * 100) / 100;
+    } catch (e) { /* private window: the usual weight */ }
+    var jar = draw('svg', { class: 'mini-jar', viewBox: '0 0 64 84', 'aria-hidden': 'true', focusable: 'false' },
+      draw('rect', { x: '13', y: '3', width: '38', height: '12', rx: '3.5', fill: '#fbf0d6', stroke: '#231a0f', 'stroke-width': '2' }),
+      draw('path', { d: 'M14 17h36a8 8 0 0 1 8 8v46a10 10 0 0 1-10 10H16A10 10 0 0 1 6 71V25a8 8 0 0 1 8-8Z', fill: '#e9a019', stroke: '#231a0f', 'stroke-width': '2' }),
+      draw('path', { d: 'M13 27v40', fill: 'none', stroke: '#ffd98a', 'stroke-width': '4', 'stroke-linecap': 'round' }),
+      draw('rect', { x: '6', y: '38', width: '52', height: '22', fill: '#ffd400', stroke: '#231a0f', 'stroke-width': '2' }),
+      draw('path', { d: 'M16 45h32M20 50h24M24 55h16', fill: 'none', stroke: '#231a0f', 'stroke-width': '2', 'stroke-linecap': 'round' })
+    );
+    return h('span', { class: 'mini-label' }, jar,
+      h('span', { class: 'mini-tape' },
+        h('span', { class: 'mt-1' }, 'Cowboy Creek Raw Honey'),
+        h('span', { class: 'mt-2' }, 'Net Wt ' + ounces + ' oz (' + Math.round(ounces * 28.349523125) + ' g)'),
+        h('span', { class: 'mt-3' }, 'Cassie Coyle, Kingsbury, TX')));
+  }
+
+  // One choice: the picture, its name, at most a few words of fact, and an arrow.
+  function tile(kind, href, title, art, fact) {
+    var inside = [
+      h('span', { class: 'tile-art' }, art),
+      h('span', { class: 'tile-foot' },
+        h('span', { class: 'tile-title' }, title),
+        h('span', { class: 'tile-fact' }, fact || ''),
+        href ? h('span', { class: 'tile-go', 'aria-hidden': 'true' }, '›') : null)
+    ];
+    return h('li', {}, href
+      ? h('a', { class: 'tile tile-' + kind, href: href }, inside)
+      : h('div', { class: 'tile tile-' + kind + ' is-off' }, inside));
+  }
+  function hiveCount(list) {
+    if (!list) return '';
+    if (!list.length) return 'Add your first';
+    return list.length + (list.length === 1 ? ' hive' : ' hives');
+  }
+  function moreToCheck(list) {
+    if (!list) return '';
+    var waiting = list.filter(needsChecking).length;
+    if (!waiting) return list.length ? 'None waiting' : 'No hives yet';
+    return waiting > 3 ? '+' + (waiting - 3) + ' more' : '';
   }
 
   function homeScreen() {
@@ -259,15 +385,27 @@
       )];
     }
     var name = who.name || '';
-    var off = who.records === 'off' ? 'Hive records are not switched on yet.' : null;
+    var on = who.records === 'on';
+    var tiles = h('ul', { class: 'tiles' });
+    function drawTiles() {
+      fill(tiles, [
+        tile('map', on ? '#/map' : null, 'Hive map', miniMap(on ? hives : null), on ? hiveCount(hives) : 'Not switched on yet'),
+        tile('check', on ? '#/hives' : null, 'Hives to check', miniCheck(on ? hives : null), on ? moreToCheck(hives) : 'Not switched on yet'),
+        tile('labels', '../labels/', 'Honey labels', miniLabel())
+      ]);
+    }
+    drawTiles();
+    // The pictures come up at once and fill in when the hives arrive. If they cannot be
+    // fetched the pictures stay plain; the map and the list say why when they are opened.
+    if (on && !hives) {
+      store.hives().then(function (rows) {
+        if (!hives) hives = rows;
+        if (tiles.isConnected) drawTiles();
+      }, function () { /* plain pictures */ });
+    }
     return [topBar(), demoBanner(), h('div', { class: 'page' },
-      h('h1', {}, greeting() + (name ? ', ' + name : '') + '.'),
-      h('p', { class: 'lede' }, 'Your tools:'),
-      h('ul', { class: 'tools' },
-        tool('#/map', 'Hive map', 'See every hive on a map. Add one where you are standing, or move one.', off),
-        tool('#/hives', 'Hives to check', 'Every hive with its notes, longest since checked first.', off),
-        tool('../labels/', 'Honey label printer', 'Print jar labels on the label printer.')
-      ),
+      h('h1', { class: 'home-hello' }, greeting() + (name ? ', ' + name : '') + '.'),
+      tiles,
       store.demo ? null : accountCard()
     )];
   }
@@ -322,13 +460,7 @@
 
   // ---------- hives to check ----------
   function listScreen() {
-    // Longest since checked first, never-checked before all, and hives that are gone at the end.
-    var sorted = hives.slice().sort(function (a, b) {
-      if (needsChecking(a) !== needsChecking(b)) return needsChecking(a) ? -1 : 1;
-      var da = lastChecked(a) || '', db = lastChecked(b) || '';
-      if (da !== db) return da < db ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
+    var sorted = hives.slice().sort(byLongestSinceChecked);
     return [topBar(), demoBanner(), h('div', { class: 'page' },
       h('p', { class: 'crumb' }, h('a', { href: '#/' }, '‹ Home')),
       h('h1', {}, 'Hives to check'),

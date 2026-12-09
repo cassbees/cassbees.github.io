@@ -30,6 +30,14 @@ The backend is the Supabase project `shared-tooling` (`cjwybuhogxyayjnuxpem`), w
 
 ## The tools
 
+The home screen is three pictures to press, each showing what is behind it, with only its name in words:
+
+- **Hive map** shows a small drawn map with a pin for each hive, placed as the hives sit beside one another and coloured by status. The ground is a drawing, not a real map: nothing is fetched for it and no position leaves the page.
+- **Hives to check** shows the three hives waiting longest as bars. The longer the bar, the longer since a check; a hive never checked is a full red bar.
+- **Honey labels** shows her label as a strip of tape beside a jar, with the weight she last printed. The words and the lettering belong to the label page (`../labels/labels.js`); `miniLabel()` in `app.js` only copies them for the picture, so change both if the label's words change.
+
+Behind them:
+
 - **Hive map** (`#/map`). Every hive is a marker. Tap one for its card: last checked, a one-tap **Checked today**, its notes, and **Move**. **Add a hive** places a marker where she taps, or where the phone is, and asks for a name. **Find me** shows where she is.
 - **Hives to check** (`#/hives`). Every hive, longest since checked first, never-checked before all, with the same one-tap button.
 - **One hive** (`#/hives/<id>`). Its status, a quick note form, and its notes, newest first.
@@ -47,6 +55,7 @@ The map is [Leaflet](https://leafletjs.com) 1.9.4 drawing [OpenStreetMap](https:
 ### Hive positions are private
 
 - A hive's position is stored only in `cb_hives`, behind the policies in the SQL file. Never put a real position in this repo: not in code, not in an example, not in a screenshot.
+- The little map on the home screen draws the hives only in relation to each other, on made-up ground, so a screenshot of it does not say where they are. A screenshot of the real map does.
 - The try-it examples sit in Zilker Park, a public park in Austin. With no hives the map opens on Austin to San Antonio, the area the public site already names.
 - Opening the map asks OpenStreetMap's servers for the pictures of the area on screen, so they can see roughly where the map is looking. They are not sent the hives or their names.
 - The phone's own location is asked for only when she presses **Find me** or **Use where I am**. It is used on the page and is saved only as the position of a hive she adds.
@@ -88,4 +97,4 @@ The member list is filled the same way, by a migration named `cassbees_portal_me
 
 ## Adding a tool
 
-Add a `cb_` table with its policies to a new SQL file in `db/`, its calls to both stores in `store.js`, a screen in `app.js`, and a line in the tools list on the home screen.
+Add a `cb_` table with its policies to a new SQL file in `db/`, its calls to both stores in `store.js`, a screen in `app.js`, and a tile on the home screen (`tile()` in `app.js`): a picture that shows what the tool holds, and its name.
