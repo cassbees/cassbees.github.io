@@ -75,7 +75,7 @@ main {
 .styles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: var(--space-sm);
+  gap: 0.9rem;
   margin: 0 0 var(--space-lg);
   padding: 0;
   border: none;
@@ -119,6 +119,23 @@ main {
 .style-pick:has(input:focus-visible) {
   outline: 3px solid var(--color-accent-dark);
   outline-offset: 2px;
+}
+
+/*
+ * Cassie's favourite always wears an orange ring, picked or not. Picked, it also takes the fill and the dark
+ * ring every picked style has, inside the orange, so which style is chosen still reads at a glance.
+ */
+.style-pick.is-favourite {
+  box-shadow: 0 0 0 4px #e8590c;
+}
+
+.style-pick.is-favourite:has(input:checked) {
+  box-shadow: 0 0 0 2px var(--hive-border), 0 0 0 6px #e8590c;
+}
+
+/* The keyboard's outline sits outside the orange ring, not over it. */
+.style-pick.is-favourite:has(input:focus-visible) {
+  outline-offset: 8px;
 }
 
 .styles:disabled .style-pick {

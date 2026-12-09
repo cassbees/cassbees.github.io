@@ -21,6 +21,8 @@
   // Every face here ships with macOS, so nothing is downloaded and the page works with no internet.
   // Each style names a face and a weight for the three lines: the honey's name, the weight, and who made it.
   // A style whose name line is a script keeps the two lines under it plain, so the weight stays easy to read.
+  // `favourite` is Cassie's own: its press always wears an orange ring, picked or not, so she knows which to press.
+  // It does not change which style the page opens on.
   var PLAIN = '"Helvetica Neue", Helvetica, Arial, sans-serif';
   var STYLES = [
     { id: 'classic', name: 'Classic', needs: null, lines: [[700, PLAIN], [700, PLAIN], [500, PLAIN]] },
@@ -29,7 +31,7 @@
     { id: 'serif', name: 'Bookish', needs: 'Georgia', lines: [[700, 'Georgia'], [700, 'Georgia'], [400, 'Georgia']] },
     { id: 'typewriter', name: 'Typewriter', needs: 'American Typewriter', lines: [[700, '"American Typewriter"'], [700, '"American Typewriter"'], [400, '"American Typewriter"']] },
     { id: 'engraved', name: 'Engraved', needs: 'Copperplate', lines: [[700, 'Copperplate'], [700, 'Copperplate'], [400, 'Copperplate']] },
-    { id: 'marker', name: 'Marker', needs: 'Marker Felt', lines: [[700, '"Marker Felt"'], [700, '"Marker Felt"'], [700, '"Marker Felt"']] },
+    { id: 'marker', name: 'Marker', needs: 'Marker Felt', favourite: true, lines: [[700, '"Marker Felt"'], [700, '"Marker Felt"'], [700, '"Marker Felt"']] },
     { id: 'handwritten', name: 'Handwritten', needs: 'Noteworthy', lines: [[700, 'Noteworthy'], [700, 'Noteworthy'], [700, 'Noteworthy']] },
     { id: 'script', name: 'Script', needs: 'Snell Roundhand', topSize: 1.3, lines: [[900, '"Snell Roundhand"'], [700, PLAIN], [500, PLAIN]] },
     { id: 'signpainter', name: 'Sign painter', needs: 'SignPainter', topSize: 1.3, lines: [[400, 'SignPainter'], [700, PLAIN], [500, PLAIN]] },
@@ -598,7 +600,8 @@
   if (offered.indexOf(style) < 0) style = offered[0];
   offered.forEach(function (st) {
     var label = document.createElement('label');
-    label.className = 'style-pick';
+    label.className = st.favourite ? 'style-pick is-favourite' : 'style-pick';
+    if (st.favourite) label.title = 'Cassie’s favourite';
     var input = document.createElement('input');
     input.type = 'radio';
     input.name = 'style';
